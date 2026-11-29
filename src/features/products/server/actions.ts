@@ -96,10 +96,8 @@ export async function updateProductAction(
   if (!parsed.success) return validationState(parsed.error);
 
   await requireAdmin();
-  let productSlug: string;
   try {
-    const product = await updateProduct(getDb(), parsed.data);
-    productSlug = product.slug;
+    await updateProduct(getDb(), parsed.data);
   } catch (error) {
     return errorState(error);
   }
@@ -108,7 +106,7 @@ export async function updateProductAction(
   revalidatePath("/admin");
   revalidatePath("/admin/productos");
   revalidatePath(`/admin/productos/${parsed.data.id}`);
-  revalidatePublicCatalog(productSlug);
+  revalidatePublicCatalog();
   redirect(`/admin/productos/${parsed.data.id}?notice=updated`);
 }
 
@@ -123,10 +121,8 @@ export async function archiveProductAction(
   if (!parsed.success) return validationState(parsed.error);
 
   await requireAdmin();
-  let productSlug: string;
   try {
-    const product = await archiveProduct(getDb(), parsed.data);
-    productSlug = product.slug;
+    await archiveProduct(getDb(), parsed.data);
   } catch (error) {
     return errorState(error);
   }
@@ -135,6 +131,6 @@ export async function archiveProductAction(
   revalidatePath("/admin");
   revalidatePath("/admin/productos");
   revalidatePath(`/admin/productos/${parsed.data.id}`);
-  revalidatePublicCatalog(productSlug);
+  revalidatePublicCatalog();
   return { status: "success", message: "Producto archivado correctamente." };
 }

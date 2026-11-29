@@ -6,7 +6,11 @@ const schemaAvailability = {
   OUT_OF_STOCK: "https://schema.org/OutOfStock",
 } as const;
 
-export function buildProductJsonLd(product: PublicProductDetailDTO, productUrl?: string | null) {
+export function buildProductJsonLd(
+  product: PublicProductDetailDTO,
+  productUrl?: string | null,
+  { includeAvailability = true } = {},
+) {
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -25,7 +29,7 @@ export function buildProductJsonLd(product: PublicProductDetailDTO, productUrl?:
       "@type": "Offer",
       price: product.salePrice,
       priceCurrency: product.currency,
-      availability: schemaAvailability[product.availability.key],
+      ...(includeAvailability ? { availability: schemaAvailability[product.availability.key] } : {}),
       ...(productUrl ? { url: productUrl } : {}),
     };
   }

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 
 const source = process.env.TEST_DATABASE_URL ? new URL(process.env.TEST_DATABASE_URL) : null;
@@ -12,6 +13,71 @@ test("public navigation hides all admin links while direct admin routes remain p
   await page.goto("/admin/ventas"); await expect(page).toHaveURL(/\/login/u);
   expect((await page.request.get("/api/admin/sales")).status()).toBe(401); expect((await page.request.get("/api/admin/sales/export")).status()).toBe(401);
   await login(page); await page.goto("/admin/ventas"); await expect(page.getByRole("heading", { name: "Ventas", exact: true })).toBeVisible(); await page.goto("/"); await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
+});
+
+test("public stock refreshes after a committed sale, sellable return and cancellation", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const sku = `CACHE-E2E-${testInfo.project.name.toUpperCase()}-${Date.now()}`;
+  const slug = sku.toLowerCase();
+  const pool = new Pool({ connectionString: source!.href });
+  let productId: string;
+  let inventoryItemId: string;
+  try {
+    const product = await pool.query<{ id: string }>(
+      "insert into products(sku,slug,brand_id,component_type_id,title,sale_price,status,is_public) select $1,$2,b.id,c.id,$1,100,'ACTIVE',true from brands b,component_types c where b.code='SAM' and c.code='MB' returning id",
+      [sku, slug],
+    );
+    productId = product.rows[0]!.id;
+    const inventory = await pool.query<{ id: string }>(
+      "insert into inventory_items(product_id,quantity,condition) values ($1,3,'USED_GOOD') returning id",
+      [productId],
+    );
+    inventoryItemId = inventory.rows[0]!.id;
+  } finally {
+    await pool.end();
+  }
+
+  await login(page);
+  async function salesRequest(path: string, data?: object) {
+    return page.evaluate(async ({ path, data }) => {
+      const response = await fetch(path, data ? {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      } : undefined);
+      return { status: response.status, body: await response.json() };
+    }, { path, data });
+  }
+  async function expectStock(label: string) {
+    await page.goto(`/catalogo/${slug}`);
+    const heading = page.getByRole("heading", { name: sku, exact: true });
+    await expect(page.locator("section").filter({ has: heading }).getByText(label, { exact: true })).toBeVisible();
+  }
+
+  await expectStock("Disponible");
+  const sale = await salesRequest("/api/admin/sales", {
+    key: randomUUID(), status: "COMPLETED", customer: {}, delivery: { method: "PICKUP" },
+    items: [{ productId, unitPriceCents: 10000, discountCents: 0, allocations: [{ inventoryItemId, quantity: 3 }] }],
+    orderDiscountCents: 0, shippingCents: 0, taxCents: 0,
+  });
+  expect(sale.status).toBe(201);
+  const { id } = sale.body;
+  const salePath = `/api/admin/sales/${id}`;
+  await expectStock("Agotado");
+
+  const { allocations } = (await salesRequest(salePath)).body;
+  const returned = await salesRequest(salePath, {
+    action: "return", key: randomUUID(), reason: "Retorno E2E", condition: "Bueno", creditCents: 10000,
+    items: [{ allocationId: allocations[0].id, quantity: 1, disposition: "SELLABLE" }],
+  });
+  expect(returned.status).toBe(200);
+  await expectStock("Pocas piezas");
+
+  const cancelled = await salesRequest(salePath, {
+    action: "cancel", key: randomUUID(), reason: "Cancelación E2E", restoreStock: true,
+  });
+  expect(cancelled.status).toBe(200);
+  await expectStock("Disponible");
 });
 test("admin registers a shipped sale, records payments, returns, refunds, prints and searches history", async ({ page }, testInfo) => {
   test.setTimeout(120000);

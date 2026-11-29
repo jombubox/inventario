@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ authenticate: vi.fn(), restore: vi.fn(), archive: vi.fn(), db: vi.fn(), revalidate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ authenticate: vi.fn(), restore: vi.fn(), archive: vi.fn(), db: vi.fn(), revalidate: vi.fn(), revalidatePublic: vi.fn() }));
 vi.mock("@/db", () => ({ getDb: mocks.db }));
 vi.mock("@/features/auth/server/admin-auth", () => ({ requireAdmin: mocks.authenticate }));
 vi.mock("./archive-service", () => ({ restoreArchivedRecord: mocks.restore }));
 vi.mock("./revalidation", () => ({ revalidateArchiveViews: mocks.revalidate }));
+vi.mock("@/features/catalog/server/revalidation", () => ({ revalidatePublicCatalog: mocks.revalidatePublic }));
 vi.mock("@/features/locations/server/location-service", () => ({ setLocationArchived: mocks.archive }));
 import { archiveLocationAction, restoreArchivedAction } from "./actions";
 import { archiveProductAction } from "@/features/products/server/actions";
@@ -32,5 +33,6 @@ describe("archive action security", () => {
     expect(await restoreArchivedAction({ status: "idle" }, form())).toMatchObject({ status: "success", message: "Producto restaurado correctamente." });
     expect(mocks.restore).toHaveBeenCalledWith(undefined, expect.objectContaining({ categoria: "productos", expectedUpdatedAt: new Date("2026-10-22T12:00:00Z") }));
     expect(mocks.revalidate).toHaveBeenCalledOnce();
+    expect(mocks.revalidatePublic).toHaveBeenCalledOnce();
   });
 });

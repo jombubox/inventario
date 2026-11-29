@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm";
 
 import type { Database } from "@/db/connection";
+import { unionAll } from "drizzle-orm/pg-core";
 import {
   brands,
   componentTypes,
@@ -151,20 +152,21 @@ function stockSummary(db: Database) {
     .select({
       productId: inventoryItems.productId,
       availableStock:
-        sql<number>`coalesce(sum(${inventoryItems.quantity}) filter (where ${inventoryItems.status} = 'AVAILABLE'), 0)::int`.as(
+        sql<number>`sum(${inventoryItems.quantity})::int`.as(
           "available_stock",
         ),
       conditions:
-        sql<string[]>`coalesce(array_agg(distinct ${inventoryItems.condition}::text) filter (where ${inventoryItems.status} = 'AVAILABLE' and ${inventoryItems.quantity} > 0), '{}'::text[])`.as(
+        sql<string[]>`array_agg(distinct ${inventoryItems.condition}::text)`.as(
           "available_conditions",
         ),
     })
     .from(inventoryItems)
+    .where(and(eq(inventoryItems.status, "AVAILABLE"), sql`${inventoryItems.quantity} > 0`))
     .groupBy(inventoryItems.productId)
     .as("public_stock_summary");
 }
 
-function cardSelection(stock: ReturnType<typeof stockSummary>) {
+function productSelection() {
   return {
     slug: products.slug,
     sku: products.sku,
@@ -176,6 +178,12 @@ function cardSelection(stock: ReturnType<typeof stockSummary>) {
     partNumber: products.partNumber,
     salePrice: products.salePrice,
     currency: products.currency,
+  };
+}
+
+function cardSelection(stock: ReturnType<typeof stockSummary>) {
+  return {
+    ...productSelection(),
     primaryImageStorageKey: sql<string | null>`(
       select pi.storage_key
       from ${productImages} pi
@@ -331,7 +339,7 @@ function catalogOrder(query: CatalogSearchParams): SQL[] {
         return [desc(products.updatedAt), asc(products.title)];
     }
   })();
-  return rank && query.sort === "recientes" ? [asc(rank), ...selected] : selected;
+  return [...(rank && query.sort === "recientes" ? [asc(rank), ...selected] : selected), asc(products.id)];
 }
 
 export async function getPublicProducts(
@@ -346,7 +354,7 @@ export async function getPublicProducts(
 
   const selectPage = (rowOffset: number) =>
     db
-      .select(cardSelection(stock))
+      .select({ ...cardSelection(stock), total: sql<number>`count(*) over ()::int` })
       .from(products)
       .innerJoin(brands, eq(products.brandId, brands.id))
       .innerJoin(componentTypes, eq(products.componentTypeId, componentTypes.id))
@@ -356,22 +364,26 @@ export async function getPublicProducts(
       .limit(pageSize)
       .offset(rowOffset);
 
-  const [initialRows, totalRows] = await Promise.all([
-    selectPage(offset),
-    db
+  let rows = await selectPage(offset);
+  let total = rows[0]?.total ?? 0;
+  // An offset beyond the result set yields no window count. Recover the last page.
+  if (rows.length === 0 && offset > 0) {
+    const matchingProducts = db
       .select({ value: count() })
       .from(products)
       .innerJoin(brands, eq(products.brandId, brands.id))
       .innerJoin(componentTypes, eq(products.componentTypeId, componentTypes.id))
-      .leftJoin(stock, eq(products.id, stock.productId))
-      .where(where),
-  ]);
-
-  let rows = initialRows;
-  const total = totalRows[0]?.value ?? 0;
+      .$dynamic();
+    if (query.disponibilidad) matchingProducts.leftJoin(stock, eq(products.id, stock.productId));
+    const [result] = await matchingProducts.where(where);
+    total = result?.value ?? 0;
+  }
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(query.page, pageCount);
-  if (page !== query.page && total > 0) rows = await selectPage((page - 1) * pageSize);
+  if (page !== query.page && total > 0) {
+    rows = await selectPage((page - 1) * pageSize);
+    total = rows[0]?.total ?? total;
+  }
   return {
     products: (rows as PublicCardRow[]).map(toPublicCard),
     total,
@@ -381,101 +393,101 @@ export async function getPublicProducts(
   };
 }
 
-export async function getPublicBrands(db: Database): Promise<PublicCatalogOptionDTO[]> {
-  const rows = await db
+export async function getPublicCatalogFilters(db: Database) {
+  const brandOptions = db
     .select({
+      dimension: sql<"brand" | "type">`'brand'`.as("dimension"),
       slug: brands.slug,
       name: brands.name,
-      productCount: sql<number>`count(${products.id})::int`,
+      productCount: count(products.id).as("product_count"),
     })
     .from(brands)
     .innerJoin(products, eq(products.brandId, brands.id))
     .where(publicProductPredicate)
-    .groupBy(brands.id, brands.slug, brands.name)
-    .orderBy(asc(brands.name));
-  return rows;
-}
-
-export async function getPublicComponentTypes(
-  db: Database,
-): Promise<PublicCatalogOptionDTO[]> {
-  const rows = await db
+    .groupBy(brands.id);
+  const typeOptions = db
     .select({
+      dimension: sql<"brand" | "type">`'type'`.as("dimension"),
       slug: componentTypes.slug,
       name: componentTypes.name,
-      productCount: sql<number>`count(${products.id})::int`,
+      productCount: count(products.id).as("product_count"),
     })
     .from(componentTypes)
     .innerJoin(products, eq(products.componentTypeId, componentTypes.id))
     .where(publicProductPredicate)
-    .groupBy(componentTypes.id, componentTypes.slug, componentTypes.name)
-    .orderBy(asc(componentTypes.name));
-  return rows;
+    .groupBy(componentTypes.id);
+
+  const rows = await unionAll(brandOptions, typeOptions).orderBy(asc(sql.identifier("name")));
+  const options: { brands: PublicCatalogOptionDTO[]; componentTypes: PublicCatalogOptionDTO[] } = {
+    brands: [],
+    componentTypes: [],
+  };
+  for (const { dimension, ...option } of rows) {
+    (dimension === "brand" ? options.brands : options.componentTypes).push(option);
+  }
+  return options;
 }
 
 export async function getPublicProductBySlug(
   db: Database,
   slug: string,
 ): Promise<PublicProductDetailDTO | null> {
-  const stock = stockSummary(db);
+  // Keep visibility, media, compatibility and availability in one MVCC snapshot.
   const [row] = await db
     .select({
-      ...cardSelection(stock),
+      ...productSelection(),
       description: products.description,
       warranty: products.warranty,
       condition: products.condition,
       updatedAt: products.updatedAt,
+      stock: sql<{ quantity: number; conditions: PublicCondition[] }>`(
+        select json_build_object(
+          'quantity', coalesce(sum(ii.quantity), 0)::int,
+          'conditions', coalesce(array_agg(distinct ii.condition::text), '{}'::text[])
+        ) from ${inventoryItems} ii
+        where ii.product_id = ${products.id} and ii.status = 'AVAILABLE' and ii.quantity > 0
+      )`,
+      images: sql<Array<{ storageKey: string; alt: string | null }>>`(
+        select coalesce(json_agg(json_build_object('storageKey', pi.storage_key, 'alt', pi.alt)
+          order by pi.is_primary desc, pi.sort_order, pi.created_at, pi.id), '[]'::json)
+        from ${productImages} pi
+        where pi.product_id = ${products.id} and pi.storage_key is not null
+      )`,
+      compatibilities: sql<PublicCompatibilityDTO[]>`(
+        select coalesce(json_agg(json_build_object('brand', cb.name, 'model', pc.model)
+          order by cb.name, pc.model), '[]'::json)
+        from ${productCompatibilities} pc
+        join ${brands} cb on cb.id = pc.brand_id
+        where pc.product_id = ${products.id}
+      )`,
     })
     .from(products)
     .innerJoin(brands, eq(products.brandId, brands.id))
     .innerJoin(componentTypes, eq(products.componentTypeId, componentTypes.id))
-    .leftJoin(stock, eq(products.id, stock.productId))
     .where(and(publicProductPredicate, eq(products.slug, slug)))
     .limit(1);
 
   if (!row) return null;
 
-  const [imageRows, compatibilityRows] = await Promise.all([
-    db
-      .select({ storageKey: productImages.storageKey, alt: productImages.alt })
-      .from(productImages)
-      .innerJoin(products, eq(productImages.productId, products.id))
-      .where(
-        and(
-          publicProductPredicate,
-          eq(products.slug, slug),
-          sql`${productImages.storageKey} is not null`,
-        ),
-      )
-      .orderBy(desc(productImages.isPrimary), asc(productImages.sortOrder), asc(productImages.createdAt)),
-    db
-      .select({ brand: brands.name, model: productCompatibilities.model })
-      .from(productCompatibilities)
-      .innerJoin(products, eq(productCompatibilities.productId, products.id))
-      .innerJoin(brands, eq(productCompatibilities.brandId, brands.id))
-      .where(and(publicProductPredicate, eq(products.slug, slug)))
-      .orderBy(asc(brands.name), asc(productCompatibilities.model)),
-  ]);
-
-  const card = toPublicCard(row as PublicCardRow);
+  const { brandName, brandSlug, componentTypeName, componentTypeSlug, stock, images, ...product } = row;
+  const publicImages = images.map(({ storageKey, alt }) => ({
+    url: getR2PublicUrl(storageKey),
+    alt: alt?.trim() || product.title,
+  }));
   return {
-    ...card,
-    description: row.description,
-    warranty: row.warranty,
-    condition: row.condition,
-    images: imageRows.flatMap((image) =>
-      image.storageKey
-        ? [{ url: getR2PublicUrl(image.storageKey), alt: image.alt?.trim() || row.title }]
-        : [],
-    ),
-    compatibilities: compatibilityRows,
-    updatedAt: row.updatedAt,
+    ...product,
+    brand: { name: brandName, slug: brandSlug },
+    componentType: { name: componentTypeName, slug: componentTypeSlug },
+    availability: getPublicAvailability(stock.quantity),
+    conditions: safeConditions(stock.conditions),
+    primaryImage: publicImages[0] ?? null,
+    images: publicImages,
   };
 }
 
 export async function getRelatedProducts(
   db: Database,
-  product: PublicProductDetailDTO,
+  product: Pick<PublicProductDetailDTO, "slug" | "brand" | "componentType" | "compatibilities">,
   limit = 6,
 ): Promise<PublicProductCardDTO[]> {
   const stock = stockSummary(db);

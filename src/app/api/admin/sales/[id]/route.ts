@@ -17,7 +17,11 @@ export const GET = (request: Request, context: Context) => salesHttp(request, as
 });
 export const POST = (request: Request, context: Context) => salesHttp(request, async () => {
   const id = z.uuid().parse((await context.params).id);
-  await mutateSale(getDb(), id, saleActionSchema.parse(await readSalesJson(request)));
-  revalidatePath("/admin", "layout"); revalidatePublicCatalog();
+  const input = saleActionSchema.parse(await readSalesJson(request));
+  await mutateSale(getDb(), id, input);
+  revalidatePath("/admin", "layout");
+  if (input.action === "complete" || input.action === "cancel" || input.action === "return") {
+    revalidatePublicCatalog("display");
+  }
   return Response.json({ id }, { headers: privateHeaders });
 });

@@ -4,10 +4,10 @@ import { Suspense } from "react";
 
 import { buttonStyles } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getDb } from "@/db";
 import { ActiveFilters } from "@/features/catalog/components/active-filters";
 import { CatalogFilters } from "@/features/catalog/components/catalog-filters";
 import { CatalogPagination } from "@/features/catalog/components/catalog-pagination";
+import { CatalogUnavailable } from "@/features/catalog/components/catalog-unavailable";
 import { MobileFilterDialog } from "@/features/catalog/components/mobile-filter-dialog";
 import { ProductCard } from "@/features/catalog/components/product-card";
 import {
@@ -16,13 +16,10 @@ import {
   parseCatalogSearchParams,
   type CatalogSearchParams,
 } from "@/features/catalog/domain/catalog-query";
-import {
-  getPublicBrands,
-  getPublicComponentTypes,
-  getPublicProducts,
-} from "@/features/catalog/data/public-catalog-queries";
+import { loadPublicCatalogFilters, loadPublicProducts } from "@/features/catalog/data/public-catalog-loaders";
+import { publicCatalogFallback } from "@/features/catalog/server/public-read";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type CatalogPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -87,12 +84,16 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 }
 
 async function CatalogContent({ query }: { query: CatalogSearchParams }) {
-  const db = getDb();
-  const [catalog, brands, componentTypes] = await Promise.all([
-    getPublicProducts(db, query),
-    getPublicBrands(db),
-    getPublicComponentTypes(db),
-  ]);
+  const data = await Promise.all([loadPublicProducts(query), loadPublicCatalogFilters()]).catch(publicCatalogFallback);
+  if (!data) return <CatalogUnavailable />;
+  const [catalog, filters] = data;
+  return <CatalogResults query={query} catalog={catalog} {...filters} />;
+}
+
+function CatalogResults({ query, catalog, brands, componentTypes }: Awaited<ReturnType<typeof loadPublicCatalogFilters>> & {
+  query: CatalogSearchParams;
+  catalog: Awaited<ReturnType<typeof loadPublicProducts>>;
+}) {
   const filterCount = catalogFilterCount(query);
   const searchContext = catalogQueryRecord(query, { q: undefined, page: 1 });
   const sortContext = catalogQueryRecord(query, { sort: undefined, page: 1 });
@@ -104,7 +105,7 @@ async function CatalogContent({ query }: { query: CatalogSearchParams }) {
           <p className="text-label uppercase tracking-[0.16em] text-primary">Inventario público</p>
           <h1 className="mt-2 text-h1 text-navy">Catálogo técnico</h1>
           <p className="mt-3 max-w-2xl text-body text-muted-foreground">
-            Identifica piezas por sus datos técnicos y consulta su estado de disponibilidad sin exponer ubicaciones internas.
+            Identifica piezas por sus datos técnicos. Las existencias publicadas son orientativas y se confirman al cotizar.
           </p>
           <form action="/catalogo" method="get" role="search" className="mt-6 flex max-w-3xl flex-col gap-3 sm:flex-row">
             <PreservedInputs values={searchContext} />
