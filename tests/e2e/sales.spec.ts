@@ -61,14 +61,14 @@ test("public stock refreshes after a committed sale, sellable return and cancell
     orderDiscountCents: 0, shippingCents: 0, taxCents: 0,
   });
   expect(sale.status).toBe(201);
-  const { id } = sale.body;
+  const { id } = sale.body as { id: string };
   const salePath = `/api/admin/sales/${id}`;
   await expectStock("Agotado");
 
-  const { allocations } = (await salesRequest(salePath)).body;
+  const { allocations } = (await salesRequest(salePath)).body as { allocations: { id: string }[] };
   const returned = await salesRequest(salePath, {
     action: "return", key: randomUUID(), reason: "Retorno E2E", condition: "Bueno", creditCents: 10000,
-    items: [{ allocationId: allocations[0].id, quantity: 1, disposition: "SELLABLE" }],
+    items: [{ allocationId: allocations[0]!.id, quantity: 1, disposition: "SELLABLE" }],
   });
   expect(returned.status).toBe(200);
   await expectStock("Pocas piezas");
