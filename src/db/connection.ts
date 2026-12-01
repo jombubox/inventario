@@ -15,6 +15,11 @@ function configureLocalWebSocketProxy(): void {
   // Single-statement reads use Neon's fetch transport. Interactive Drizzle
   // transactions still acquire a WebSocket client from Pool.
   neonConfig.poolQueryViaFetch = true;
+  neonConfig.fetchFunction = (input: RequestInfo | URL, init?: RequestInit) => {
+    const timeout = AbortSignal.timeout(8_000);
+    const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    return fetch(input, { ...init, signal });
+  };
 }
 
 export function createDatabaseClient(databaseUrl: string) {

@@ -1,17 +1,16 @@
 import type { MetadataRoute } from "next";
 
-import { getDb } from "@/db";
-import { getPublicProductSitemapEntries } from "@/features/catalog/data/public-catalog-queries";
+import { loadPublicSitemap } from "@/features/catalog/data/public-catalog-loaders";
 import { getSiteUrl } from "@/lib/site-url";
 import { publicProductPath } from "@/features/products/domain/public-product";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   if (!siteUrl) return [];
 
-  const productRows = await getPublicProductSitemapEntries(getDb());
+  const productRows = await loadPublicSitemap();
   return [
     { url: new URL("/", siteUrl).toString(), changeFrequency: "weekly", priority: 1 },
     { url: new URL("/catalogo", siteUrl).toString(), changeFrequency: "daily", priority: 0.9 },

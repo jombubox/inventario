@@ -3,18 +3,15 @@ import Link from "next/link";
 
 import { buttonStyles } from "@/components/ui/button";
 import { WhatsAppLink } from "@/components/ui/whatsapp-link";
-import { getDb } from "@/db";
+import { CatalogUnavailable } from "@/features/catalog/components/catalog-unavailable";
 import { ProductCard } from "@/features/catalog/components/product-card";
 import { HeroBoardBackground } from "@/features/catalog/components/hero-board-background";
 import { BrandLogoCarousel } from "@/features/catalog/components/brand-logo-carousel";
 import { electronicsLogos, shippingLogos } from "@/features/catalog/domain/brand-logos";
-import {
-  getPublicBrands,
-  getPublicComponentTypes,
-  getPublicProducts,
-} from "@/features/catalog/data/public-catalog-queries";
+import { loadPublicCatalogFilters, loadPublicProducts } from "@/features/catalog/data/public-catalog-loaders";
+import { publicCatalogFallback } from "@/features/catalog/server/public-read";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Refacciones electrónicas con identificación técnica",
@@ -36,13 +33,18 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const db = getDb();
-  const [catalog, brands, componentTypes] = await Promise.all([
-    getPublicProducts(db, { sort: "recientes", page: 1 }, { pageSize: 8 }),
-    getPublicBrands(db),
-    getPublicComponentTypes(db),
-  ]);
+  const data = await Promise.all([
+    loadPublicProducts({ sort: "recientes", page: 1 }),
+    loadPublicCatalogFilters(),
+  ]).catch(publicCatalogFallback);
+  if (!data) return <CatalogUnavailable />;
+  const [catalog, filters] = data;
+  return <HomeContent catalog={catalog} {...filters} />;
+}
 
+function HomeContent({ catalog, brands, componentTypes }: Awaited<ReturnType<typeof loadPublicCatalogFilters>> & {
+  catalog: Awaited<ReturnType<typeof loadPublicProducts>>;
+}) {
   return (
     <>
       <section className="relative isolate overflow-hidden border-b border-border bg-background">
@@ -58,7 +60,7 @@ export default async function HomePage() {
             </h1>
             <p className="mt-5 max-w-2xl text-body text-muted-foreground sm:text-lg sm:leading-8">
               Busca por SKU, número de parte, marca, tipo de componente o modelo compatible.
-              La disponibilidad publicada refleja únicamente piezas listas para venta.
+              Las existencias publicadas son orientativas y se confirman al cotizar.
             </p>
             <form action="/catalogo" method="get" role="search" className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row">
               <label htmlFor="home-search" className="sr-only">
@@ -151,7 +153,7 @@ export default async function HomePage() {
 
           {catalog.products.length > 0 ? (
             <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-              {catalog.products.map((product) => (
+              {catalog.products.slice(0, 8).map((product) => (
                 <ProductCard key={product.slug} product={product} />
               ))}
             </div>

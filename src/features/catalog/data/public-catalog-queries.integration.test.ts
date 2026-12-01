@@ -14,8 +14,7 @@ import {
   products,
 } from "@/db/schema";
 import {
-  getPublicBrands,
-  getPublicComponentTypes,
+  getPublicCatalogFilters,
   getPublicProductBySlug,
   getPublicProducts,
   getRelatedProducts,
@@ -252,8 +251,9 @@ describe.skipIf(!safeLocalDatabase).sequential("public catalog queries on Postgr
     const outOfRange = await getPublicProducts(db, { sort: "nombre-asc", page: 999 });
     expect(outOfRange).toMatchObject({ page: 2, pageCount: 2 });
     expect(outOfRange.products).toHaveLength(1);
-    expect((await getPublicBrands(db)).map(({ slug }) => slug)).toEqual(["samsung"]);
-    expect((await getPublicComponentTypes(db)).map(({ slug }) => slug)).toEqual(["mainboard"]);
+    const filters = await getPublicCatalogFilters(db);
+    expect(filters.brands.map(({ slug }) => slug)).toEqual(["samsung"]);
+    expect(filters.componentTypes.map(({ slug }) => slug)).toEqual(["mainboard"]);
   });
 
   it("loads complete public detail and keeps related products public", async () => {

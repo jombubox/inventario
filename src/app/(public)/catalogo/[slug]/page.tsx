@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AvailabilityBadge } from "@/features/catalog/components/availability-badge";
+import { CatalogUnavailable } from "@/features/catalog/components/catalog-unavailable";
 import { ProductCard } from "@/features/catalog/components/product-card";
 import { ProductGallery } from "@/features/catalog/components/product-gallery";
 import { ProductQuotation } from "@/features/catalog/components/product-quotation";
@@ -15,6 +16,7 @@ import {
   loadPublicProductBySlug,
   loadRelatedProducts,
 } from "@/features/catalog/data/public-catalog-loaders";
+import type { PublicProductDetailDTO } from "@/features/catalog/data/public-catalog-queries";
 import {
   conditionLabels,
   formatPublicPrice,
@@ -24,17 +26,19 @@ import {
   buildProductJsonLd,
   serializeJsonLd,
 } from "@/features/catalog/seo/product-json-ld";
+import { publicCatalogFallback } from "@/features/catalog/server/public-read";
 import { absoluteSiteUrl } from "@/lib/site-url";
 import { publicProductPath } from "@/features/products/domain/public-product";
 import { formatProductCondition } from "@/features/products/domain/product-condition";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type ProductPageProps = { params: Promise<{ slug: string }> };
 
-async function RelatedProductsSection({ slug }: { slug: string }) {
-  const related = await loadRelatedProducts(slug);
-  if (related.length === 0) return null;
+async function RelatedProductsSection({ product }: { product: PublicProductDetailDTO }) {
+  const { slug, brand, componentType, compatibilities } = product;
+  const related = await loadRelatedProducts({ slug, brand, componentType, compatibilities }).catch(publicCatalogFallback);
+  if (!related?.length) return null;
 
   return (
     <section className="mt-14 border-t border-border pt-10">
@@ -69,7 +73,8 @@ function RelatedProductsSkeleton() {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await loadPublicProductBySlug(slug);
+  const product = await loadPublicProductBySlug(slug).catch(publicCatalogFallback);
+  if (product === undefined) return { title: "Catálogo temporalmente no disponible" };
   if (!product) notFound();
 
   const description =
@@ -103,11 +108,12 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = await loadPublicProductBySlug(slug);
+  const product = await loadPublicProductBySlug(slug).catch(publicCatalogFallback);
+  if (product === undefined) return <CatalogUnavailable />;
   if (!product) notFound();
 
   const productUrl = absoluteSiteUrl(publicProductPath(product.slug));
-  const productJsonLd = buildProductJsonLd(product, productUrl);
+  const productJsonLd = buildProductJsonLd(product, productUrl, { includeAvailability: false });
   const breadcrumbJsonLd = buildBreadcrumbJsonLd(
     product,
     absoluteSiteUrl("/"),
@@ -162,6 +168,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </dl>
 
             <ProductQuotation href={buildWhatsAppUrl(buildProductQuotationMessage(product))} label={productQuotationLabel(product)} title={product.title} />
+            <p className="mt-2 text-small text-muted-foreground">Existencias sujetas a confirmación por WhatsApp.</p>
 
             <div className="mt-6">
               <h2 className="text-label uppercase tracking-wide text-muted-foreground">Condiciones disponibles</h2>
@@ -207,7 +214,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
 
         <Suspense fallback={<RelatedProductsSkeleton />}>
-          <RelatedProductsSection slug={product.slug} />
+            <RelatedProductsSection product={product} />
         </Suspense>
       </div>
     </>

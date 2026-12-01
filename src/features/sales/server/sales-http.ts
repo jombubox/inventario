@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { classifyDatabaseFailure } from "@/db/failure";
 import { requireAdmin } from "@/features/auth/server/admin-auth";
 import { UnauthorizedError } from "@/features/auth/domain/auth-errors";
 import { EntityNotFoundError, InvalidOperationError } from "@/features/shared/domain/service-errors";
@@ -10,10 +11,11 @@ export const privateHeaders = { "Cache-Control": "private, no-store, max-age=0",
 export async function salesHttp(request: Request, action: () => Promise<Response>) {
   try { await requireAdmin(request.headers); if (request.method !== "GET") assertSameOriginMutation(request); return await action(); }
   catch (e) {
-    const status = e instanceof UnauthorizedError ? 401 : e instanceof InvalidRequestOriginError ? 403 : e instanceof z.ZodError ? 400 : e instanceof EntityNotFoundError ? 404 : e instanceof InvalidOperationError ? 409 : 500;
+    const failure = classifyDatabaseFailure(e);
+    const status = e instanceof UnauthorizedError ? 401 : e instanceof InvalidRequestOriginError ? 403 : e instanceof z.ZodError ? 400 : e instanceof EntityNotFoundError ? 404 : e instanceof InvalidOperationError ? 409 : failure ? 503 : 500;
     const error = e instanceof z.ZodError ? salesValidationMessage(e) : status === 401 ? "Inicia sesión para continuar." : status === 403 ? "El origen de la solicitud no es válido." : status < 500 ? (e as Error).message : "No fue posible procesar la venta. Reintenta con la misma solicitud.";
     // Database errors can contain bound PII. Log only a fixed event and error class.
-    if (status === 500) console.error(JSON.stringify({ event: "sales_request_failed", errorName: e instanceof Error ? e.name : "UnknownError" }));
+    if (status >= 500) console.error(JSON.stringify({ event: "sales_request_failed", errorName: e instanceof Error ? e.name : "UnknownError", ...(failure && { failure }) }));
     return Response.json({ error }, { status, headers: privateHeaders });
   }
 }

@@ -90,7 +90,7 @@ export async function quickAddInventoryAction(
     revalidatePath("/admin/auditoria");
     revalidatePath("/admin/productos");
     revalidatePath("/admin/ubicaciones");
-    revalidatePublicCatalog(result.product.slug);
+    revalidatePublicCatalog();
     const bag = parsed.data.bagLabel ? ` · Bolsa: ${parsed.data.bagLabel}` : "";
     const success = result.productCreated
       ? "Producto agregado correctamente."
@@ -133,7 +133,7 @@ export async function createInventoryAction(
     revalidatePath("/admin");
     revalidatePath("/admin/inventario");
     revalidatePath("/admin/productos");
-    revalidatePublicCatalog();
+    revalidatePublicCatalog("display");
     return { status: "success", message: `Inventario ${item.inventoryCode} creado.` };
   } catch (error) {
     return errorState(error);
@@ -161,7 +161,7 @@ export async function updateInventoryDetailsAction(
   try {
     await updateInventoryDetails(getDb(), parsed.data);
     revalidatePath("/admin/inventario");
-    revalidatePublicCatalog();
+    revalidatePublicCatalog("display");
     return { status: "success", message: "Datos del inventario actualizados." };
   } catch (error) {
     return errorState(error);
@@ -185,7 +185,6 @@ export async function moveInventoryAction(
     revalidatePath("/admin");
     revalidatePath("/admin/inventario");
     revalidatePath("/admin/productos");
-    revalidatePublicCatalog();
     return { status: "success", message: "Inventario movido." };
   } catch (error) {
     return errorState(error);
@@ -210,7 +209,7 @@ export async function adjustInventoryAction(
     revalidatePath("/admin");
     revalidatePath("/admin/inventario");
     revalidatePath("/admin/productos");
-    revalidatePublicCatalog();
+    revalidatePublicCatalog("display");
     return { status: "success", message: "Cantidad ajustada." };
   } catch (error) {
     return errorState(error);
@@ -237,7 +236,7 @@ export async function stockMovementAction(
     revalidatePath("/admin/inventario");
     revalidatePath("/admin/movimientos");
     revalidatePath("/admin/productos");
-    revalidatePublicCatalog();
+    revalidatePublicCatalog("display");
     return { status: "success", message: "Movimiento de stock registrado." };
   } catch (error) {
     return errorState(error);

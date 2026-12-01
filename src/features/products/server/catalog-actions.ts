@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { revalidateArchiveViews } from "@/features/archives/server/revalidation";
 import { getDb } from "@/db";
 import { requireAdmin } from "@/features/auth/server/admin-auth";
+import { revalidatePublicCatalog } from "@/features/catalog/server/revalidation";
 import {
   archiveBrandCatalogEntry,
   archiveComponentTypeCatalogEntry,
@@ -46,7 +47,7 @@ async function inlineCreate(
     const result = kind === "brand"
       ? await createBrandCatalogEntry(getDb(), parsed.data)
       : await createComponentTypeCatalogEntry(getDb(), parsed.data);
-    revalidateCatalogPages();
+    if (result.created) revalidateCatalogPages();
     const noun = kind === "brand" ? "marca" : "tipo de pieza";
     const article = kind === "brand" ? "la" : "el";
     return {
@@ -109,6 +110,7 @@ async function updateCatalogAction(
     if (kind === "brand") await updateBrandCatalogEntry(getDb(), parsed.data);
     else await updateComponentTypeCatalogEntry(getDb(), parsed.data);
     revalidateCatalogPages();
+    revalidatePublicCatalog();
     return {
       status: "success",
       message: kind === "brand" ? "Marca actualizada." : "Tipo de pieza actualizado.",
@@ -152,6 +154,7 @@ async function archiveCatalogAction(
     if (kind === "brand") await archiveBrandCatalogEntry(getDb(), parsed.data);
     else await archiveComponentTypeCatalogEntry(getDb(), parsed.data);
     revalidateCatalogPages();
+    revalidatePublicCatalog();
     return {
       status: "success",
       message: kind === "brand" ? "Marca archivada correctamente." : "Tipo de pieza archivado correctamente.",

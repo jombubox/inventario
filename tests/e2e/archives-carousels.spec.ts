@@ -112,10 +112,11 @@ test("logo marquees loop seamlessly, pause accessibly and never overflow", async
 });
 
 test("products archive and restore through the centralized page without republishing", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const suffix = testInfo.project.name.startsWith("mobile") ? "MOB" : "DESK";
   await page.setViewportSize(suffix === "MOB" ? { width: 393, height: 727 } : { width: 1440, height: 900 });
-  const sku = `ARCHIVE-E2E-${suffix}`;
+  const sku = `ARCHIVE-E2E-${suffix}-${Date.now()}`;
   const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
   let id: string;
   try {
@@ -124,10 +125,25 @@ test("products archive and restore through the centralized page without republis
     id = result.rows[0]!.id;
   } finally { await pool.end(); }
   await login(page);
+  const publicPath = `/catalogo/${sku.toLowerCase()}`;
+  const publicTitle = `Producto archivo ${suffix}`;
+  await page.goto(publicPath);
+  await expect(page.getByRole("heading", { name: publicTitle, exact: true })).toBeVisible();
+  await page.goto(`/admin/productos/${id}`);
+  const editedTitle = `${publicTitle} actualizado`;
+  await page.getByLabel("Título administrativo").fill(editedTitle);
+  await page.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+  await expect(page.getByText("Producto actualizado correctamente.")).toBeVisible();
+  await page.goto(publicPath);
+  await expect(page.getByRole("heading", { name: editedTitle, exact: true })).toBeVisible();
+  expect(await (await page.request.get("/sitemap.xml")).text()).toContain(publicPath);
   await page.goto(`/admin/productos/${id}`);
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Archivar producto", exact: true }).click();
   await expect(page.getByText(/Producto archivado; restaura/u)).toBeVisible();
+  await page.goto(publicPath);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("no está disponible públicamente");
+  expect(await (await page.request.get("/sitemap.xml")).text()).not.toContain(publicPath);
   await page.goto(`/admin/productos?q=${sku}`);
   await expect(page.getByRole("row").filter({ hasText: sku })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: testInfo.project.name.startsWith("mobile") ? "Navegación móvil de gestión" : "Navegación de gestión", exact: true });
@@ -160,4 +176,6 @@ test("products archive and restore through the centralized page without republis
     expect(result.rows[0]).toEqual({ id, sku, status: "DRAFT", is_public: false });
   } finally { await checkPool.end(); }
   await page.screenshot({ caret: "initial", path: testInfo.outputPath("archives-admin.png"), fullPage: true });
+  await page.goto(publicPath);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("no está disponible públicamente");
 });
