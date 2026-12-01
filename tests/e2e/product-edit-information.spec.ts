@@ -90,16 +90,21 @@ test("Product Edit manages persisted photos, retries safely, refreshes thumbnail
   await page.reload();
   expect(await ids()).toEqual(persistedOrder);
   const review = await (await page.request.get(`/api/admin/products/${productId}/review`)).json();
-  const primaryUrl = review.images[0].url;
+  const primary = review.images[0];
   await page.goto(`/admin/productos?q=${part}`);
-  await expect(page.locator('table tbody img').first()).toHaveAttribute("src", new RegExp(encodeURIComponent(primaryUrl).replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")));
+  await expect(page.locator('table tbody img').first()).toHaveAttribute("src", primary.thumbnail ?? primary.url);
   await page.goto(editPath!);
   const publication = await page.getByRole("link", { name: "Ver publicación" }).getAttribute("href");
   const catalog = await page.context().newPage();
   try {
     await catalog.goto(publication!);
     await expect(catalog.locator('main img').first()).toBeVisible();
-    expect(await catalog.locator('img').evaluateAll((nodes, url) => nodes.some(node => (node as HTMLImageElement).src.includes(encodeURIComponent(url))), primaryUrl)).toBe(true);
+    const publicPhoto = catalog.getByRole("img", { name: primary.alt, exact: true }).first();
+    const src = await publicPhoto.getAttribute("src");
+    expect(src).toMatch(/^\/api\/photos\/v1\//u);
+    const storageKey = (url: string) => JSON.parse(Buffer.from(url.split("/")[4]!.split(".")[0]!, "base64url").toString()).key;
+    expect(storageKey(src!)).toBe(storageKey(primary.url));
+    expect((await catalog.request.get(src!)).ok()).toBe(true);
   } finally { await catalog.close(); }
 
   for (const width of info.project.name.startsWith("mobile") ? [393] : [1440, 900]) {

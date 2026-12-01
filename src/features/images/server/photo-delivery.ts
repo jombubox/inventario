@@ -48,9 +48,14 @@ export async function deliverPhoto(
       return new Response(null, { status: 404, headers: { "Cache-Control": noStore } });
     }
     headers.set("Content-Type", object.contentType);
-    if (object.length !== undefined) headers.set("Content-Length", String(object.length));
+    if (object.length !== undefined) {
+      headers.set("Content-Length", String(object.length));
+      // The Node App Router adapter can strip the framing header from streamed responses.
+      headers.set("X-Photo-Content-Length", String(object.length));
+    }
     return new Response(object.body ?? null, { headers });
   } catch (error) {
+    if (request.signal.aborted) return new Response(null, { status: 499, headers: { "Cache-Control": noStore } });
     if (error instanceof UnauthorizedError) return new Response(null, { status: 404, headers: { "Cache-Control": noStore } });
     logServerError("product_photo_delivery_failed", error);
     return new Response(null, { status: 503, headers: { "Cache-Control": noStore } });

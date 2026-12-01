@@ -47,8 +47,12 @@ test("serves responsive photos with conditional reads and revokes old URLs after
   expect(photo.status()).toBe(200);
   expect(photo.headers()["content-type"]).toBe("image/webp");
   expect(photo.headers()["cache-control"]).toContain("no-cache");
-  expect(Number(photo.headers()["content-length"])).toBeLessThan(original.length);
-  expect((await request.head(responsiveUrl!)).headers()["content-length"]).toBe(photo.headers()["content-length"]);
+  const length = Number(photo.headers()["content-length"] ?? photo.headers()["x-photo-content-length"]);
+  expect(length).toBeLessThan(original.length);
+  expect(await photo.body()).toHaveLength(length);
+  const head = await request.head(responsiveUrl!);
+  expect(head.status()).toBe(200);
+  expect(Number(head.headers()["content-length"] ?? head.headers()["x-photo-content-length"])).toBe(length);
   expect((await request.get(responsiveUrl!, { headers: { "If-None-Match": photo.headers().etag! } })).status()).toBe(304);
 
   await page.goto(`/catalogo/${sku.toLowerCase()}`);
