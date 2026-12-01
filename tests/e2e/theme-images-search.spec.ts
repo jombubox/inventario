@@ -1,3 +1,4 @@
+import { photoObjectKey } from "./helpers/photo-key";
 import { goToQuickAddStep } from "./helpers/quick-add-wizard";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
@@ -177,7 +178,8 @@ test("three selected images retain order and primary across Quick Add, edit and 
     return response.json() as Promise<{ images: { url: string; alt: string }[] }>;
   };
   expect((await review()).images.map(({ alt }) => alt)).toEqual(["three", "two", "one"]);
-  await expect(row.locator("img")).toHaveAttribute("src", /\.webp/);
+  const thumbnailUrl = await row.locator("img").getAttribute("src");
+  expect((await page.request.get(thumbnailUrl!)).headers()["content-type"]).toBe("image/webp");
   await page.goto(editPath);
   const cards = page.locator("article").filter({ has: page.getByLabel("Texto alternativo") });
   await expect(cards.first().getByLabel("Texto alternativo")).toHaveValue("three");
@@ -194,7 +196,8 @@ test("three selected images retain order and primary across Quick Add, edit and 
   await expect(cards.first().getByLabel("Texto alternativo")).toHaveValue("three");
   const saved = (await review()).images;
   await page.goto(`/admin/productos?q=${encodeURIComponent(title)}`);
-  await expect(row.locator("img")).toHaveAttribute("src", /\.webp/);
+  const reorderedThumbnailUrl = await row.locator("img").getAttribute("src");
+  expect((await page.request.get(reorderedThumbnailUrl!)).headers()["content-type"]).toBe("image/webp");
   await row.getByRole("button", { name: `Ver fotos de ${title}` }).click();
   const viewer = page.getByRole("dialog", { name: "Fotos del producto" });
   await checkViewer(page, viewer, testInfo.project.name.startsWith("mobile"));
@@ -202,13 +205,22 @@ test("three selected images retain order and primary across Quick Add, edit and 
   await expect(viewer).toHaveCount(0);
   await expect(row.getByRole("button", { name: `Ver fotos de ${title}` })).toBeFocused();
   await page.goto(`/catalogo?q=${encodeURIComponent(title)}`);
-  await expect(page.locator('img[src*=".webp"]').first()).toBeVisible();
+  const catalogPhoto = page.locator('main img[src^="/api/photos/"]').first();
+  await expect(catalogPhoto).toBeVisible();
+  expect((await page.request.get((await catalogPhoto.getAttribute("src"))!)).headers()["content-type"]).toBe("image/webp");
   await page.goto(publicPath);
   const thumbnails = page.getByRole("button", { name: /^Ver imagen \d+ de 3$/ });
-  for (let index = 0; index < 3; index++) await expect(thumbnails.nth(index).locator("img")).toHaveAttribute("src", new RegExp(encodeURIComponent(saved[index]!.url).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (let index = 0; index < 3; index++) {
+    const thumbnail = thumbnails.nth(index).locator("img");
+    await expect(thumbnail).toHaveAttribute("src", /^\/api\/photos\/v1\//u);
+    expect(photoObjectKey((await thumbnail.getAttribute("src"))!)).toBe(photoObjectKey(saved[index]!.url));
+  }
   await page.getByRole("button", { name: /^Ver imagen 2 de 3$/ }).click();
   await page.getByRole("button", { name: `Ampliar fotos de ${title}` }).click();
-  await expect(page.getByRole("dialog").locator('[data-product-zoom] img')).toHaveAttribute("src", /\.png/);
+  const zoomPhoto = page.getByRole("dialog").locator("[data-product-zoom] img");
+  await expect(zoomPhoto).toHaveAttribute("src", /\/original$/u);
+  const zoomResponse = await page.request.get((await zoomPhoto.getAttribute("src"))!);
+  expect(zoomResponse.headers()["content-type"]).toBe("image/png");
   await checkViewer(page, page.getByRole("dialog"), testInfo.project.name.startsWith("mobile"));
 });
 

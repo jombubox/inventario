@@ -20,7 +20,7 @@ export async function restoreArchivedRecord(db: Database, input: { categoria: Ar
       const [brand] = await tx.select().from(brands).where(eq(brands.id, existing.brandId)).for("share");
       const [type] = await tx.select().from(componentTypes).where(eq(componentTypes.id, existing.componentTypeId)).for("share");
       if (!brand?.active || !type?.active) throw new InvalidOperationError("Restaura primero la marca y el tipo de pieza del producto.");
-      const [restored] = await tx.update(products).set({ status: "DRAFT", isPublic: false, deletedAt: null, updatedAt: new Date() }).where(eq(products.id, input.id)).returning();
+      const [restored] = await tx.update(products).set({ status: "DRAFT", isPublic: false, deletedAt: null, updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)) }).where(eq(products.id, input.id)).returning();
       await createAuditLog(tx, { action: "PRODUCT_RESTORED", entityType: "PRODUCT", entityId: input.id,
         before: { status: existing.status, isPublic: existing.isPublic, deletedAt: existing.deletedAt }, after: { status: "DRAFT", isPublic: false, deletedAt: null } });
       return restored;

@@ -219,24 +219,23 @@ export async function deleteProductImage(
     throw new InvalidOperationError("Esta imagen heredada no tiene una clave de R2 y no puede eliminarse automáticamente.");
   }
 
-  const [references] = await db
-    .select({ value: count() })
-    .from(productImages)
-    .where(and(eq(productImages.storageKey, image.storageKey), ne(productImages.id, image.id)));
-  if ((references?.value ?? 0) > 0) {
-    throw new InvalidOperationError("La imagen todavía está referenciada por otro registro.");
-  }
+  const storageKey = image.storageKey;
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${image.productId}, 0))`);
+    const current = await tx.query.productImages.findFirst({ where: eq(productImages.id, imageId) });
+    if (!current) throw new EntityNotFoundError("La imagen no existe.");
+    const [references] = await tx.select({ value: count() }).from(productImages)
+      .where(and(eq(productImages.storageKey, storageKey), ne(productImages.id, image.id)));
+    if ((references?.value ?? 0) > 0) {
+      throw new InvalidOperationError("La imagen todavía está referenciada por otro registro.");
+    }
+    await tx.update(productImages)
+      .set({ metadata: { ...current.metadata, deletionPending: true }, updatedAt: new Date() })
+      .where(eq(productImages.id, image.id));
+  });
 
-  const pendingMetadata = {
-    ...(image.metadata ?? {}),
-    deletionPending: true,
-  };
-  await db
-    .update(productImages)
-    .set({ metadata: pendingMetadata, updatedAt: new Date() })
-    .where(eq(productImages.id, image.id));
-
-  await storage.deleteObject(image.storageKey);
+  await storage.deleteDerivatives?.(storageKey);
+  await storage.deleteObject(storageKey);
 
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${image.productId}, 0))`);

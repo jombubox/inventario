@@ -94,7 +94,7 @@ export function PhotoSelection({ files, onChange, id, states = {}, locked = fals
           <p className="mt-2 truncate text-xs" title={file.name}>{file.name}</p>
           {!existingCount && index === 0 ? <p className="mt-1 rounded-sm bg-primary-soft px-2 py-1 text-xs font-semibold text-foreground">Foto principal</p> : null}
           <p role="status" className={`mt-1 text-xs ${state.status === "failed" ? "text-danger" : "text-muted-foreground"}`}>
-            {{ selected: "Seleccionada", uploading: "Subiendo…", uploaded: "Guardada", failed: "Error al subir" }[state.status]}
+            {{ selected: "Seleccionada", uploading: state.progress === 99 ? "Guardando y optimizando…" : "Subiendo…", uploaded: "Guardada", failed: "Error al subir" }[state.status]}
             {state.status === "uploading" && state.progress !== undefined ? ` ${state.progress}%` : ""}
           </p>
           {state.error ? <p className="mt-1 break-words text-xs text-danger">{state.error}</p> : null}

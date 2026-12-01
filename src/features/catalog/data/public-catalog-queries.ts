@@ -32,7 +32,8 @@ import {
   type PublicCondition,
 } from "@/features/catalog/domain/catalog";
 import type { CatalogSearchParams } from "@/features/catalog/domain/catalog-query";
-import { getR2PublicUrl } from "@/features/images/server/r2-public-url";
+import { productPhoto } from "@/features/images/server/photo-urls";
+import type { ProductPhoto } from "@/features/images/domain/image-variants";
 import {
   normalizeModel,
   normalizeSkuToken,
@@ -47,10 +48,7 @@ export type PublicCatalogOptionDTO = {
   productCount: number;
 };
 
-export type PublicProductImageDTO = {
-  url: string;
-  alt: string;
-};
+export type PublicProductImageDTO = ProductPhoto;
 
 export type PublicCompatibilityDTO = {
   brand: string;
@@ -85,7 +83,11 @@ export type PublicProductDetailDTO = Omit<
   updatedAt: Date;
 };
 
+type ImageRow = { storageKey: string; alt: string | null; metadata: Record<string, unknown> | null };
+
 type PublicCardRow = {
+  productId: string;
+  updatedAt: Date;
   slug: string;
   sku: string;
   title: string;
@@ -96,8 +98,7 @@ type PublicCardRow = {
   partNumber: string | null;
   salePrice: string | null;
   currency: string;
-  primaryImageStorageKey: string | null;
-  primaryImageAlt: string | null;
+  image: ImageRow | null;
   compatibilityBrand: string | null;
   compatibilityModel: string | null;
   compatibilityCount: number;
@@ -131,12 +132,7 @@ function toPublicCard(row: PublicCardRow): PublicProductCardDTO {
     partNumber: row.partNumber,
     salePrice: row.salePrice,
     currency: row.currency,
-    primaryImage: row.primaryImageStorageKey
-      ? {
-          url: getR2PublicUrl(row.primaryImageStorageKey),
-          alt: row.primaryImageAlt?.trim() || row.title,
-        }
-      : null,
+    primaryImage: row.image ? publicPhoto(row.image, row) : null,
     compatibilityPreview:
       row.compatibilityBrand && row.compatibilityModel
         ? { brand: row.compatibilityBrand, model: row.compatibilityModel }
@@ -145,6 +141,12 @@ function toPublicCard(row: PublicCardRow): PublicProductCardDTO {
     availability: getPublicAvailability(row.availableStock),
     conditions: safeConditions(row.conditions),
   };
+}
+
+function publicPhoto(image: ImageRow, product: { productId: string; title: string; updatedAt: Date }) {
+  return productPhoto(image.storageKey, image.alt?.trim() || product.title, image.metadata, {
+    productId: product.productId, publication: product.updatedAt,
+  });
 }
 
 function stockSummary(db: Database) {
@@ -184,20 +186,14 @@ function productSelection() {
 function cardSelection(stock: ReturnType<typeof stockSummary>) {
   return {
     ...productSelection(),
-    primaryImageStorageKey: sql<string | null>`(
-      select pi.storage_key
+    productId: products.id,
+    updatedAt: products.updatedAt,
+    image: sql<ImageRow | null>`(
+      select json_build_object('storageKey', pi.storage_key, 'alt', pi.alt, 'metadata', pi.metadata)
       from ${productImages} pi
-      where pi.product_id = ${products.id}
-        and pi.storage_key is not null
-      order by pi.is_primary desc, pi.sort_order asc, pi.created_at asc
-      limit 1
-    )`,
-    primaryImageAlt: sql<string | null>`(
-      select pi.alt
-      from ${productImages} pi
-      where pi.product_id = ${products.id}
-        and pi.storage_key is not null
-      order by pi.is_primary desc, pi.sort_order asc, pi.created_at asc
+      where pi.product_id = ${products.id} and pi.storage_key is not null
+        and pi.metadata->>'deletionPending' is distinct from 'true'
+      order by pi.is_primary desc, pi.sort_order, pi.created_at, pi.id
       limit 1
     )`,
     compatibilityBrand: sql<string | null>`(
@@ -436,6 +432,7 @@ export async function getPublicProductBySlug(
   const [row] = await db
     .select({
       ...productSelection(),
+      productId: products.id,
       description: products.description,
       warranty: products.warranty,
       condition: products.condition,
@@ -447,8 +444,8 @@ export async function getPublicProductBySlug(
         ) from ${inventoryItems} ii
         where ii.product_id = ${products.id} and ii.status = 'AVAILABLE' and ii.quantity > 0
       )`,
-      images: sql<Array<{ storageKey: string; alt: string | null }>>`(
-        select coalesce(json_agg(json_build_object('storageKey', pi.storage_key, 'alt', pi.alt)
+      images: sql<ImageRow[]>`(
+        select coalesce(json_agg(json_build_object('storageKey', pi.storage_key, 'alt', pi.alt, 'metadata', pi.metadata)
           order by pi.is_primary desc, pi.sort_order, pi.created_at, pi.id), '[]'::json)
         from ${productImages} pi
         where pi.product_id = ${products.id} and pi.storage_key is not null
@@ -469,11 +466,8 @@ export async function getPublicProductBySlug(
 
   if (!row) return null;
 
-  const { brandName, brandSlug, componentTypeName, componentTypeSlug, stock, images, ...product } = row;
-  const publicImages = images.map(({ storageKey, alt }) => ({
-    url: getR2PublicUrl(storageKey),
-    alt: alt?.trim() || product.title,
-  }));
+  const { brandName, brandSlug, componentTypeName, componentTypeSlug, stock, images, productId, ...product } = row;
+  const publicImages = images.flatMap((image) => publicPhoto(image, { productId, ...product }) ?? []);
   return {
     ...product,
     brand: { name: brandName, slug: brandSlug },

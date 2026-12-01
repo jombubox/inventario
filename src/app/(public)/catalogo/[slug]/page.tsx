@@ -82,7 +82,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     `${product.componentType.name} ${product.brand.name}${product.partNumber ? ` ${product.partNumber}` : ""}. Consulta disponibilidad en Jombubox.`;
   const fallbackImage = absoluteSiteUrl("/opengraph-image") ?? "/opengraph-image";
   const socialImage = product.primaryImage
-    ? { url: product.primaryImage.url, alt: product.primaryImage.alt }
+    ? { url: product.primaryImage.detail ?? product.primaryImage.url, alt: product.primaryImage.alt }
     : { url: fallbackImage, alt: "Jombubox", width: 1200, height: 630 };
 
   return {

@@ -2,8 +2,8 @@
 
 import { type ReactNode, useRef } from "react";
 
-export function CursorZoom({ children, className = "", label }: {
-  children: ReactNode; className?: string; label?: string;
+export function CursorZoom({ children, className = "", label, onZoom }: {
+  children: ReactNode; className?: string; label?: string; onZoom?: () => void;
 }) {
   const imageRef = useRef<HTMLDivElement>(null);
   return <div aria-label={label} className={`relative overflow-hidden cursor-zoom-in ${className}`}
@@ -12,6 +12,7 @@ export function CursorZoom({ children, className = "", label }: {
       const bounds = event.currentTarget.getBoundingClientRect();
       const element = imageRef.current;
       if (!element || !bounds.width || !bounds.height) return;
+      if (element.style.transform !== "scale(2.25)") onZoom?.();
       element.style.transformOrigin = `${Math.max(0, Math.min(100, (event.clientX - bounds.left) / bounds.width * 100))}% ${Math.max(0, Math.min(100, (event.clientY - bounds.top) / bounds.height * 100))}%`;
       element.style.transform = "scale(2.25)";
     }}

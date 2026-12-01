@@ -20,7 +20,7 @@ export function buildProductJsonLd(
     category: product.componentType.name,
     ...(product.partNumber ? { mpn: product.partNumber } : {}),
     ...(product.description ? { description: product.description } : {}),
-    ...(product.images.length > 0 ? { image: product.images.map(({ url }) => url) } : {}),
+    ...(product.images.length > 0 ? { image: product.images.map(({ url, detail }) => productUrl ? new URL(detail ?? url, productUrl).href : detail ?? url) } : {}),
     ...(productUrl ? { url: productUrl } : {}),
   };
 

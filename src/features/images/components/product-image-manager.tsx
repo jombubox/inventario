@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
@@ -10,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
-import { ImagePreview } from "./image-preview";
+import { ImagePreview, PreviewPhoto } from "./image-preview";
 import { parseApiResponse } from "@/features/images/domain/api-response";
 import { PhotoSelection, photoUploadId } from "./photo-selection";
 import { usePhotoUploads } from "./use-photo-uploads";
@@ -18,6 +17,8 @@ import { usePhotoUploads } from "./use-photo-uploads";
 type ProductImage = {
   id: string;
   url: string | null;
+  thumbnail?: string;
+  optimizationPending: boolean;
   alt: string | null;
   isPrimary: boolean;
   sortOrder: number;
@@ -109,12 +110,14 @@ export function ProductImageManager({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {ordered.map((image, index) => <article key={image.id} data-image-id={image.id} className="min-w-0 overflow-hidden rounded-xl border border-border bg-background">
               <button type="button" className="relative block aspect-[4/3] w-full bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" aria-label={`Ver foto ${index + 1}`} disabled={!image.url} onClick={() => setPreview(image.id)}>
-                {image.url ? <Image src={image.url} alt={image.alt ?? "Foto del producto"} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-contain" /> : <span className="text-small text-muted-foreground">Sin URL</span>}
+                {image.url ? <PreviewPhoto image={{ url: image.url, thumbnail: image.thumbnail, alt: image.alt ?? "Foto del producto" }} sizes="(max-width: 640px) 100vw, 33vw" /> : <span className="text-small text-muted-foreground">Sin URL</span>}
                 {image.isPrimary ? <Badge variant="primary" className="absolute left-2 top-2">Foto principal</Badge> : null}
               </button>
               <div className="space-y-3 p-3">
                 <div><Label htmlFor={`alt-${image.id}`}>Texto alternativo</Label><Input id={`alt-${image.id}`} className="mt-1" value={altValues[image.id] ?? image.alt ?? ""} disabled={!canManage} onChange={(event) => setAltValues((current) => ({ ...current, [image.id]: event.target.value }))}/></div>
+                {image.optimizationPending ? <p className="text-small text-muted-foreground">Optimización pendiente.</p> : null}
                 {canManage ? <div className="flex flex-wrap gap-2">
+                  {image.optimizationPending ? <Button size="sm" variant="outline" disabled={locked} onClick={() => void mutate("optimize", () => jsonRequest(`/api/products/images/${image.id}`, { method: "POST" }))}>{busy === "optimize" ? "Optimizando imagen…" : "Reintentar optimización"}</Button> : null}
                   <Button size="sm" variant="outline" disabled={locked} onClick={() => void mutate(`alt-${image.id}`, () => jsonRequest(`/api/products/images/${image.id}`, { method: "PATCH", body: JSON.stringify({ alt: altValues[image.id] ?? image.alt ?? "" }) }))}>Guardar alt</Button>
                   {!image.isPrimary ? <Button size="sm" variant="outline" aria-label="Hacer foto principal" disabled={locked} onClick={() => void mutate(`primary-${image.id}`, () => jsonRequest(`/api/products/images/${image.id}`, { method: "PATCH", body: JSON.stringify({ makePrimary: true }) }))}>Hacer principal</Button> : null}
                   <Button size="sm" variant="ghost" aria-label="Mover foto a la izquierda" disabled={locked || index === 0} onClick={() => void move(image.id, -1)}>←</Button>
@@ -131,7 +134,7 @@ export function ProductImageManager({
           </div>
         )}
       </CardContent>
-      {preview ? <Modal title="Fotos del producto" onClose={() => setPreview(null)}><ImagePreview title="Fotos del producto" images={ordered.filter((image) => image.url).map((image) => ({ url: image.url!, alt: image.alt ?? "Foto del producto" }))} initialIndex={ordered.filter((image) => image.url).findIndex(({ id }) => id === preview)} /></Modal> : null}
+      {preview ? <Modal title="Fotos del producto" onClose={() => setPreview(null)}><ImagePreview title="Fotos del producto" images={ordered.filter((image) => image.url).map((image) => ({ url: image.url!, thumbnail: image.thumbnail, alt: image.alt ?? "Foto del producto" }))} initialIndex={ordered.filter((image) => image.url).findIndex(({ id }) => id === preview)} /></Modal> : null}
     </Card>
   );
 }

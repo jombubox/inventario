@@ -33,6 +33,7 @@
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "sales:verify": "node src/scripts/sales-verify.mjs",
+    "images:backfill": "node --conditions=react-server --import tsx src/scripts/backfill-product-photos.ts",
     "sales:release": "tsx src/scripts/sales-release.ts"
   },
   "dependencies": {
@@ -47,6 +48,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",
+    "sharp": "0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

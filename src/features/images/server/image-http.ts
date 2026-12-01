@@ -14,7 +14,7 @@ import { InvalidRequestOriginError } from "@/lib/request-security";
 type ImageErrorContext = { requestId: string; event: string };
 
 export function imageErrorResponse(error: unknown, context: ImageErrorContext) {
-  const headers = requestIdHeaders(context.requestId);
+  const headers = { ...requestIdHeaders(context.requestId), "Cache-Control": "private, no-store" };
   if (error instanceof UnauthorizedError) return NextResponse.json({ error: "Inicia sesión para continuar.", code: "AUTH_REQUIRED", requestId: context.requestId }, { status: 401, headers });
   if (error instanceof InvalidRequestOriginError) return NextResponse.json({ error: "La solicitud proviene de un origen no permitido.", code: "INVALID_REQUEST_ORIGIN", requestId: context.requestId }, { status: 403, headers });
   if (error instanceof EntityNotFoundError) return NextResponse.json({ error: error.message, code: "NOT_FOUND", requestId: context.requestId }, { status: 404, headers });

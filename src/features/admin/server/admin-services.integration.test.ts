@@ -34,6 +34,7 @@ import {
   confirmImportFile,
 } from "@/features/imports/server/import-service";
 import type { DirectImageStorage, ImageStorage, R2PutObject } from "@/features/images/server/r2";
+import { readPhotoUrl } from "@/features/images/server/photo-urls";
 import { authorizeDirectImageUpload, confirmDirectImageUpload } from "@/features/images/server/direct-upload-service";
 import { temporaryImageKey } from "@/features/images/server/upload-authorization";
 import { directImageUploadSchema, type DirectImageUploadInput } from "@/validators/image";
@@ -113,6 +114,7 @@ describe.skipIf(!safeLocalDatabase).sequential("administrative services on Postg
   beforeAll(() => {
     // Image URL queries must not depend on workstation or CI storage settings.
     vi.stubEnv("R2_PUBLIC_URL", "https://images.example.test");
+    vi.stubEnv("R2_SECRET_ACCESS_KEY", "fixture-only-image-secret");
     pool = new Pool({ connectionString: testDatabaseUrl });
     nodeDb = drizzle(pool, { schema });
     db = nodeDb as unknown as Database;
@@ -1271,8 +1273,14 @@ describe.skipIf(!safeLocalDatabase).sequential("administrative services on Postg
     expect((await read()).filter(({ isPrimary }) => isPrimary)).toHaveLength(1);
     const admin = await listAdminProducts(db, productListQuerySchema.parse({ q: product.sku }));
     const publication = await getPublicProductBySlug(db, product.slug);
-    expect(admin.rows[0]!.primaryImage).toBe(publication!.images[0]!.url);
-    expect(publication!.images[0]!.url).toContain(photos[1]!.storageKey!);
+    const privateUrl = admin.rows[0]!.primaryImage!.split("/");
+    const publicUrl = publication!.images[0]!.url.split("/");
+    const privatePhoto = readPhotoUrl(privateUrl[3]!, privateUrl[4]!, privateUrl[5]!);
+    const publicPhoto = readPhotoUrl(publicUrl[3]!, publicUrl[4]!, publicUrl[5]!);
+    expect(privatePhoto?.key).toBe(photos[1]!.storageKey);
+    expect(privatePhoto?.productId).toBeUndefined();
+    expect(publicPhoto?.key).toBe(privatePhoto?.key);
+    expect(publicPhoto?.productId).toBe(product.id);
     const catalog = await getPublicProducts(db, { q: product.sku, sort: "recientes", page: 1 });
     expect(catalog.products[0]!.primaryImage?.url).toBe(publication!.images[0]!.url);
     await deleteProductImage(db, storage, ids[2]!);
@@ -1336,6 +1344,19 @@ describe.skipIf(!safeLocalDatabase).sequential("administrative services on Postg
     const other = await createTestProduct({ partNumber: "OTHER-UPLOAD" });
     await expect(authorizeDirectImageUpload(db, f.storage, { ...f.base, productId: other.id }, f.secret)).rejects.toThrow();
     await expect(authorizeDirectImageUpload(db, f.storage, { ...f.base, fingerprint: "a".repeat(64) }, f.secret)).rejects.toThrow();
+  });
+
+  it("keeps the registered original recoverable when optimization fails", async () => {
+    const f = await directImageFixture();
+    const optimize = vi.fn().mockRejectedValue(new Error("Disposable derivative failure"));
+    const token = await f.stage();
+    const image = await confirmDirectImageUpload(db, f.storage, token, f.secret, { validate: vi.fn(), optimize });
+    const retried = await confirmDirectImageUpload(db, f.storage, token, f.secret);
+    expect(image.id).toBe(retried.id);
+    expect(image.metadata?.imageOptimization).toBeUndefined();
+    expect(f.objects.get(image.storageKey!)?.body).toEqual(f.bytes);
+    expect(f.copies()).toBe(1);
+    expect(optimize).toHaveBeenCalledOnce();
   });
 
   it("rejects missing, wrong-size, wrong-content, wrong-MIME and invalid-signature R2 objects before registration", async () => {

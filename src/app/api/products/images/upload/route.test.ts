@@ -54,7 +54,7 @@ describe("direct image endpoints", () => {
   it("confirms only a token and revalidates the product", async () => {
     const { POST } = await import("../confirm/route");
     expect((await POST(request({ token: "signed" }, "confirm"))).status).toBe(201);
-    expect(confirm).toHaveBeenCalledWith(expect.anything(), expect.anything(), "signed", "local-fixture");
+    expect(confirm).toHaveBeenCalledWith(expect.anything(), expect.anything(), "signed", "local-fixture", expect.objectContaining({ validate: expect.any(Function), optimize: expect.any(Function) }));
     expect((await POST(request({ token: "signed", productId: crypto.randomUUID(), objectKey: "arbitrary" }, "confirm"))).status).toBe(400);
   });
 });

@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { testImage } from "./helpers/test-image";
 import { goToQuickAddStep } from "./helpers/quick-add-wizard";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -139,9 +141,9 @@ test("quick add reuses an existing product, creates a product with multiple comp
   await photoInput.setInputFiles({ name: "grande.png", mimeType: "image/png", buffer: Buffer.alloc(10 * 1024 * 1024 + 1) });
   await expect(dialog.getByText(/supera el límite de 10 MB/u)).toBeVisible();
   await photoInput.setInputFiles([
-    { name: `quitar-${suffix}.jpg`, mimeType: "image/jpeg", buffer: Buffer.from("ffd8ffe00000000000000000", "hex") },
-    { name: `frente-${suffix}.png`, mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlDkAAAAASUVORK5CYII=", "base64") },
-    { name: `reverso-${suffix}.webp`, mimeType: "image/webp", buffer: Buffer.from("UklGRiIAAABXRUJQVlA4ICAAAADQAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==", "base64") },
+    { name: `quitar-${suffix}.jpg`, mimeType: "image/jpeg", buffer: await sharp(testImage(300, 200)).jpeg().toBuffer() },
+    { name: `frente-${suffix}.png`, mimeType: "image/png", buffer: testImage(300, 200) },
+    { name: `reverso-${suffix}.webp`, mimeType: "image/webp", buffer: await sharp(testImage(300, 200)).webp().toBuffer() },
   ]);
   await expect(dialog.getByText("Foto principal", { exact: true })).toBeVisible();
   await goToQuickAddStep(dialog, 4);

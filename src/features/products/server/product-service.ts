@@ -1,5 +1,7 @@
 import "server-only";
 
+import { revokeImagePublication } from "@/features/images/server/revoke-image-publication";
+
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { Database } from "@/db/connection";
@@ -418,7 +420,7 @@ export async function updateProduct(
       brand: catalog.brand.name.toUpperCase(),
       compatibleModel,
     });
-    const nextUpdatedAt = new Date();
+    const nextUpdatedAt = new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1));
     const [updated] = await tx
       .update(products)
       .set({
@@ -477,6 +479,7 @@ export async function updateProduct(
       metadata: { skuPreserved: existing.sku === updated.sku },
     });
 
+    if (updated.status !== "ACTIVE" || !updated.isPublic) await revokeImagePublication(existing);
     return updated;
   });
 }
@@ -492,7 +495,7 @@ export async function archiveProduct(
 
     const [archived] = await tx
       .update(products)
-      .set({ status: "ARCHIVED", isPublic: false, updatedAt: new Date() })
+      .set({ status: "ARCHIVED", isPublic: false, updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)) })
       .where(
         and(eq(products.id, input.id), eq(products.updatedAt, input.expectedUpdatedAt)),
       )
@@ -509,6 +512,7 @@ export async function archiveProduct(
       after: { status: archived.status, isPublic: archived.isPublic },
     });
 
+    await revokeImagePublication(existing);
     return archived;
   });
 }
