@@ -1,3 +1,8 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
 
-export default defineCloudflareConfig();
+const config = {
+  ...defineCloudflareConfig(),
+  buildCommand: "node src/scripts/build-opennext.mjs",
+};
+
+export default config;

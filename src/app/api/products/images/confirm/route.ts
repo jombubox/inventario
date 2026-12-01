@@ -4,7 +4,9 @@ import { requireAdmin } from "@/features/auth/server/admin-auth";
 import { confirmDirectImageUpload } from "@/features/images/server/direct-upload-service";
 import { imageErrorResponse } from "@/features/images/server/image-http";
 import { readImageJson } from "@/features/images/server/image-json-request";
-import { createR2Storage } from "@/features/images/server/r2";
+import { inspectImage, nativePhotoProcessing } from "@/features/images/server/optimize-image";
+import { saveImageOptimization } from "@/features/images/server/save-image-optimization";
+import { createPhotoStorage, createR2Storage } from "@/features/images/server/r2";
 import { revalidateProductImages } from "@/features/images/server/revalidation";
 import { consumeOperationalRateLimit } from "@/features/security/server/rate-limit";
 import { getServerEnv } from "@/lib/env";
@@ -21,7 +23,12 @@ export async function POST(request: Request) {
     const db = getDb();
     await consumeOperationalRateLimit(db, { scope: "image-confirm", identity: "admin", limit: 60, windowSeconds: 600 });
     const env = getServerEnv();
-    const image = await confirmDirectImageUpload(db, createR2Storage(env), token, env.R2_SECRET_ACCESS_KEY!);
+    const image = await confirmDirectImageUpload(db, createR2Storage(env), token, env.R2_SECRET_ACCESS_KEY!, nativePhotoProcessing() ? {
+      validate: inspectImage,
+      async optimize(photo, bytes) {
+        photo.metadata = await saveImageOptimization(db, createPhotoStorage(env), photo, bytes);
+      },
+    } : undefined);
     revalidateProductImages(image.productId);
     return NextResponse.json({ image }, { status: 201, headers: { ...requestIdHeaders(requestId), "Cache-Control": "private, no-store" } });
   } catch (error) {

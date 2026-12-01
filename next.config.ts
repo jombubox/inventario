@@ -1,32 +1,17 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
-function getR2PublicConfiguration(): {
-  origin: string | null;
-  remotePatterns: NonNullable<NextConfig["images"]>["remotePatterns"];
-} {
+function getR2PublicOrigin() {
   const value = process.env.R2_PUBLIC_URL?.trim();
-  if (!value) return { origin: null, remotePatterns: [] };
-
+  if (!value) return null;
   const url = new URL(value);
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
     throw new Error("R2_PUBLIC_URL must be an HTTP(S) base URL without credentials, query or hash.");
   }
-  const basePath = url.pathname.replace(/\/+$/u, "");
-  return {
-    origin: url.origin,
-    remotePatterns: [
-      {
-        protocol: url.protocol === "https:" ? "https" : "http",
-        hostname: url.hostname,
-        port: url.port,
-        pathname: `${basePath}/**`,
-      },
-    ],
-  };
+  return url.origin;
 }
 
-const r2Public = getR2PublicConfiguration();
+const r2PublicOrigin = getR2PublicOrigin();
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
 const r2UploadOrigin = accountId && /^[a-f0-9]{32}$/iu.test(accountId)
   ? `https://${accountId}.r2.cloudflarestorage.com`
@@ -35,14 +20,13 @@ const r2UploadOrigin = accountId && /^[a-f0-9]{32}$/iu.test(accountId)
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  images: {
-    remotePatterns: r2Public.remotePatterns,
-    // The disposable Playwright fake R2 is served on loopback; production keeps
-    // Next's private-address protection enabled.
-    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development"
-      && process.env.JUMBOBOX_LOCAL_IMAGE_TESTS === "true"
-      && r2Public.origin === "http://127.0.0.1:5555",
-  },
+  ...(process.env.JOMBOBOX_OPENNEXT_BUILD === "1" ? {
+    turbopack: {
+      resolveAlias: {
+        "@/features/images/server/optimize-image": "./src/features/images/server/optimize-image-worker.ts",
+      },
+    },
+  } : {}),
   async headers() {
     const scriptDevelopmentSource = process.env.NODE_ENV === "development"
       ? " 'unsafe-eval'"
@@ -57,7 +41,7 @@ const nextConfig: NextConfig = {
           "default-src 'self'",
           `script-src 'self' 'unsafe-inline'${scriptDevelopmentSource}`,
           "style-src 'self' 'unsafe-inline'",
-          `img-src 'self' data: blob:${r2Public.origin ? ` ${r2Public.origin}` : ""}`,
+          `img-src 'self' data: blob:${r2PublicOrigin ? ` ${r2PublicOrigin}` : ""}`,
           "font-src 'self' data:",
           `connect-src 'self'${r2UploadOrigin ? ` ${r2UploadOrigin}` : ""}${connectDevelopmentSources}`,
           "object-src 'none'",

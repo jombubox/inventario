@@ -208,7 +208,10 @@ test("three selected images retain order and primary across Quick Add, edit and 
   for (let index = 0; index < 3; index++) await expect(thumbnails.nth(index).locator("img")).toHaveAttribute("src", new RegExp(encodeURIComponent(saved[index]!.url).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   await page.getByRole("button", { name: /^Ver imagen 2 de 3$/ }).click();
   await page.getByRole("button", { name: `Ampliar fotos de ${title}` }).click();
-  await expect(page.getByRole("dialog").locator('[data-product-zoom] img')).toHaveAttribute("src", /\.png/);
+  const zoomPhoto = page.getByRole("dialog").locator("[data-product-zoom] img");
+  await expect(zoomPhoto).toHaveAttribute("src", /\/original$/u);
+  const zoomResponse = await page.request.get((await zoomPhoto.getAttribute("src"))!);
+  expect(zoomResponse.headers()["content-type"]).toBe("image/png");
   await checkViewer(page, page.getByRole("dialog"), testInfo.project.name.startsWith("mobile"));
 });
 

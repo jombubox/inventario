@@ -5,7 +5,7 @@ import type { DatabaseExecutor } from "@/db/executor";
 import { brands, componentTypes, inventoryItems, locations, products, saleAllocations, saleEvents, saleItems, salePayments, saleReturnItems, saleReturns, sales } from "@/db/schema";
 import { productSearchCondition } from "@/features/products/data/product-search";
 import { createLocationBreadcrumbResolver } from "@/features/locations/domain/location-hierarchy";
-import { getR2PublicUrl } from "@/features/images/server/r2-public-url";
+import { productPhoto } from "@/features/images/server/photo-urls";
 import { balance } from "../domain/sales";
 import type { SalesQuery } from "../domain/validation";
 
@@ -71,9 +71,14 @@ export async function salesReport(db: DatabaseExecutor, q: SalesQuery) {
   if (!summary || !returns) throw new Error("Report aggregate missing.");
   return { ...summary, netCents: summary.grossCents - summary.creditsCents, averageCents: summary.count ? Math.round((summary.grossCents - summary.creditsCents) / summary.count) : 0, daily, monthly, topProducts, methods, deliveries, returns };
 }
+function stockThumbnail(image: { key: string; metadata: Record<string, unknown> | null } | null, externalUrl: string | null, title: string) {
+  const photo = image && productPhoto(image.key, title, image.metadata);
+  return photo?.thumbnail ?? photo?.url ?? (externalUrl && /^https?:\/\//u.test(externalUrl) ? externalUrl : null);
+}
+
 export async function searchSaleStock(db: DatabaseExecutor, q: string, page = 1) {
   const result = await db.select({ source: inventoryItems, product: { id: products.id, title: products.title, sku: products.sku, partNumber: products.partNumber, price: products.salePrice, condition: products.condition, warranty: products.warranty }, brand: brands.name,
-    imageKey: sql<string | null>`(select storage_key from product_images where product_id = ${products.id} order by is_primary desc, sort_order limit 1)`,
+    image: sql<{ key: string; metadata: Record<string, unknown> | null } | null>`(select json_build_object('key', storage_key, 'metadata', metadata) from product_images where product_id = ${products.id} and storage_key is not null and metadata->>'deletionPending' is distinct from 'true' order by is_primary desc, sort_order limit 1)`,
     imageUrl: sql<string | null>`(select url from product_images where product_id = ${products.id} order by is_primary desc, sort_order limit 1)`,
   }).from(inventoryItems).innerJoin(products, eq(products.id, inventoryItems.productId)).innerJoin(brands, eq(brands.id, products.brandId)).innerJoin(componentTypes, eq(componentTypes.id, products.componentTypeId)).where(and(eq(inventoryItems.status, "AVAILABLE"), sql`${inventoryItems.quantity} > 0`, ne(inventoryItems.condition, "FOR_PARTS"), ne(products.status, "ARCHIVED"), isNull(products.deletedAt), eq(brands.active, true), eq(componentTypes.active, true), eq(products.currency, "MXN"), q ? productSearchCondition(q) : undefined)).orderBy(asc(products.title), asc(inventoryItems.inventoryCode)).limit(41).offset((page - 1) * 40);
   const allLocations = await db.select().from(locations); const byId = new Map(allLocations.map(l => [l.id, l])); const path = createLocationBreadcrumbResolver(allLocations);
@@ -82,7 +87,7 @@ export async function searchSaleStock(db: DatabaseExecutor, q: string, page = 1)
     while (id) { const l = byId.get(id); if (!l?.active || seen.has(id) || seen.size >= 64) return false; seen.add(id); id = l.parentId; }
     return true;
   }).map(row => ({ id: row.source.id, product: row.product, brand: row.brand, quantity: row.source.quantity, condition: row.source.condition, inventoryCode: row.source.inventoryCode, location: row.source.locationId ? path(row.source.locationId) : row.source.legacyLocationCode ?? "Sin ubicación", bag: row.source.legacyBagNumber,
-    thumbnail: row.imageKey ? getR2PublicUrl(row.imageKey) : row.imageUrl && /^https?:\/\//u.test(row.imageUrl) ? row.imageUrl : null,
+    thumbnail: stockThumbnail(row.image, row.imageUrl, row.product.title),
   }));
   return { rows, hasMore: result.length > 40 };
 }

@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { testImage } from "./helpers/test-image";
 import { directUpload } from "./helpers/direct-upload";
 import { expect, test, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
@@ -134,7 +136,7 @@ test("the administrator uploads an image directly through the signed fake R2 bou
       file: {
         name: "tiny.png",
         mimeType: "image/png",
-        buffer: Buffer.from("89504e470d0a1a0a00000000", "hex"),
+        buffer: testImage(),
       },
     },
   });
@@ -152,14 +154,14 @@ test("the administrator uploads an image directly through the signed fake R2 bou
       file: {
         name: "second.webp",
         mimeType: "image/webp",
-        buffer: Buffer.from("524946460000000057454250", "hex"),
+        buffer: await sharp(testImage(300, 200)).webp().toBuffer(),
       },
     },
   });
   expect(secondUpload.status(), await secondUpload.text()).toBe(201);
 
   const largePng = Buffer.alloc(10 * 1024 * 1024);
-  Buffer.from("89504e470d0a1a0a00000000", "hex").copy(largePng);
+  testImage().copy(largePng);
   const largeUpload = await directUpload(page, {
     headers: { Origin: currentOrigin(page) },
     multipart: {
@@ -183,7 +185,7 @@ test("the administrator uploads an image directly through the signed fake R2 bou
   await expect(invalidUpload.json()).resolves.toMatchObject({ code: "INVALID_IMAGE" });
 
   const tooLargePng = Buffer.alloc(10 * 1024 * 1024 + 1);
-  Buffer.from("89504e470d0a1a0a00000000", "hex").copy(tooLargePng);
+  testImage().copy(tooLargePng);
   const tooLargeUpload = await directUpload(page, {
     headers: { Origin: currentOrigin(page) },
     multipart: {
@@ -233,7 +235,7 @@ test("the administrator uploads an image directly through the signed fake R2 bou
         : "Request Entity Too Large",
     });
   });
-  const proxyTestImage = Buffer.from("89504e470d0a1a0a00000000", "hex");
+  const proxyTestImage = testImage();
   for (const attempt of [0, 1]) {
     if (attempt === 0) await imageInput.setInputFiles({
       name: "proxy.png",
@@ -377,7 +379,7 @@ test("ADMIN completes product, stock, location, movement, image and publication"
       file: {
         name: "full-flow.png",
         mimeType: "image/png",
-        buffer: Buffer.from("89504e470d0a1a0a00000000", "hex"),
+        buffer: testImage(),
       },
     },
   });

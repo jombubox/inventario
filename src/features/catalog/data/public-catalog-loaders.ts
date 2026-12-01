@@ -45,7 +45,7 @@ function publicCache<Args extends unknown[], Result>(
     const started = query().finally(() => inFlight.delete(requestKey));
     inFlight.set(requestKey, started);
     return started;
-  }, ["jombubox-public-v1", key], { revalidate, tags });
+  }, ["jombubox-public-v2", key], { revalidate, tags });
   return (...args: Args) => read(cacheWindow(revalidate), ...args);
 }
 

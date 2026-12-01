@@ -6,14 +6,20 @@ import { CursorZoom } from "./cursor-zoom";
 import { Button } from "@/components/ui/button";
 import { ProductImagePlaceholder } from "@/features/catalog/components/product-image";
 
-export type PreviewImage = { url: string; alt: string };
+import type { ProductPhoto } from "../domain/image-variants";
+
+export type PreviewImage = ProductPhoto;
 
 export function PreviewPhoto({ image, sizes, className = "", preload = false }: {
   image: PreviewImage; sizes: string; className?: string; preload?: boolean;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  return failedUrl === image.url ? <ProductImagePlaceholder className="absolute inset-0 h-full w-full [&_svg]:max-h-full [&_svg]:max-w-full [&_svg]:p-2" />
-    : <Image src={image.url} alt={image.alt} fill sizes={sizes} preload={preload} onError={() => setFailedUrl(image.url)} className={`object-contain ${className}`} />;
+  const url = image.thumbnail ?? image.url;
+  return failedUrl === url ? <ProductImagePlaceholder className="absolute inset-0 h-full w-full [&_svg]:max-h-full [&_svg]:max-w-full [&_svg]:p-2" />
+    // eslint-disable-next-line @next/next/no-img-element -- The server supplies a fixed, pre-encoded srcset.
+    : <img src={url} srcSet={image.srcSet} alt={image.alt} sizes={sizes} loading={preload ? "eager" : "lazy"}
+        fetchPriority={preload ? "high" : undefined} onError={() => setFailedUrl(url)}
+        className={`absolute inset-0 size-full object-contain ${className}`} />;
 }
 
 function OriginalPhoto({ image, label }: { image: PreviewImage; label: string }) {
@@ -54,7 +60,7 @@ export function ImagePreview({ images, initialIndex = 0, title }: {
     </div>
     {images.length > 1 ? <div className="mt-3 grid grid-cols-5 gap-2" aria-label="Fotos del producto">{images.map((entry, position) =>
       <button key={`${entry.url}-${position}`} type="button" aria-label={`Ver imagen ${position + 1}`} aria-pressed={position === selectedIndex} onClick={() => setIndex(position)} className="relative aspect-square overflow-hidden rounded-md border border-border bg-white aria-pressed:border-primary focus-visible:ring-2 focus-visible:ring-ring">
-        <PreviewPhoto image={{ ...entry, alt: "" }} sizes="120px" className="p-1" />
+        <PreviewPhoto image={{ url: entry.url, thumbnail: entry.thumbnail, alt: "" }} sizes="120px" className="p-1" />
       </button>)}</div> : null}
   </div>;
 }

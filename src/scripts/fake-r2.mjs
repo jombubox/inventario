@@ -74,10 +74,14 @@ const server = createServer(async (request, response) => {
       response.writeHead(200, { "Content-Type": "application/xml" });
       response.end(`<CopyObjectResult><ETag>${source.etag}</ETag><LastModified>${new Date().toISOString()}</LastModified></CopyObjectResult>`); return;
     }
+    if (request.headers["if-none-match"] === "*" && objects.has(objectPath)) {
+      response.writeHead(412); response.end(); return;
+    }
     const body = await readBody(request);
     const etag = `"${createHash("md5").update(body).digest("hex")}"`;
     objects.set(objectPath, {
       body, etag,
+      metadata: Object.fromEntries(Object.entries(request.headers).filter(([name]) => name.startsWith("x-amz-meta-"))),
       contentType: request.headers["content-type"] ?? "application/octet-stream",
     });
     response.writeHead(200, { ETag: etag });
@@ -100,7 +104,11 @@ const server = createServer(async (request, response) => {
     if (request.headers["if-match"] && request.headers["if-match"] !== object.etag) {
       response.writeHead(412); response.end(); return;
     }
+    if (request.headers["if-none-match"] === object.etag) {
+      response.writeHead(304, { ETag: object.etag }); response.end(); return;
+    }
     response.writeHead(200, {
+      ...object.metadata,
       "Content-Type": object.contentType,
       "Content-Length": String(object.body.length),
       ETag: object.etag,

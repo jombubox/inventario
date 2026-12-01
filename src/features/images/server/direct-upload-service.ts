@@ -32,7 +32,10 @@ export async function authorizeDirectImageUpload(db: Database, storage: DirectIm
   return { token, uploadUrl, expiresAt: claims.expiresAt, headers: { "Content-Type": input.mimeType } };
 }
 
-export async function confirmDirectImageUpload(db: Database, storage: DirectImageStorage, token: string, secret: string) {
+export async function confirmDirectImageUpload(db: Database, storage: DirectImageStorage, token: string, secret: string, processing?: {
+  validate(bytes: Uint8Array, contentType: string): Promise<unknown>;
+  optimize(image: Awaited<ReturnType<typeof createProductImage>>, bytes: Uint8Array): Promise<void>;
+}) {
   const input = verifyImageUploadToken(token, secret);
   const key = temporaryImageKey(input, secret);
   const existing = await existingImage(db, input);
@@ -49,10 +52,14 @@ export async function confirmDirectImageUpload(db: Database, storage: DirectImag
       throw new InvalidOperationError("El contenido de la foto subida no coincide. Reintenta la subida.");
     }
     // Existing service validates the actual bytes and keeps its locked, retry-safe DB/order semantics.
-    return await createProductImage(db, {
+    await processing?.validate(bytes, input.mimeType);
+    const image = await createProductImage(db, {
       putObject: async ({ objectKey }) => storage.copyTemporary(key, objectKey, head.etag),
       deleteObject: (objectKey) => storage.deleteObject(objectKey),
     }, { ...input, objectToken: permanentImageToken(input, secret), bytes });
+    try { await processing?.optimize(image, bytes); }
+    catch (error) { logServerError("product_photo_optimization_pending", error, { imageId: image.id }); }
+    return image;
   } catch (error) {
     // Another confirmation may have committed and removed the same temporary object.
     const registered = await existingImage(db, input);

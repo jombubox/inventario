@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { CursorZoom } from "@/features/images/components/cursor-zoom";
-import { ImagePreview } from "@/features/images/components/image-preview";
+import { ImagePreview, PreviewPhoto } from "@/features/images/components/image-preview";
 
 import { ProductImagePlaceholder } from "@/features/catalog/components/product-image";
 import type { PublicProductImageDTO } from "@/features/catalog/data/public-catalog-queries";
@@ -20,7 +19,7 @@ export function ProductGallery({
   const supported = images;
   const [selectedUrl, setSelectedUrl] = useState(supported[0]?.url ?? null);
   const [viewerOpen, setViewerOpen] = useState(false);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [zoomUrl, setZoomUrl] = useState<string | null>(null);
   const selected = supported.find(({ url }) => url === selectedUrl) ?? supported[0] ?? null;
 
   if (!selected) {
@@ -31,18 +30,13 @@ export function ProductGallery({
     <div>
       <button type="button" aria-label={`Ampliar fotos de ${title}`} onClick={() => setViewerOpen(true)}
         className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl border border-border bg-white focus-visible:ring-2 focus-visible:ring-ring">
-        <CursorZoom key={selected.url} className="aspect-square w-full">
-        {failedUrl === selected.url ? <ProductImagePlaceholder className="h-full w-full" /> :
-        <Image
-          key={selected.url}
-          src={selected.url}
-          alt={selected.alt || title}
-          fill
-          sizes="(max-width: 1023px) 100vw, 112vw"
-          preload
-          onError={() => setFailedUrl(selected.url)}
-          className="object-contain p-5 sm:p-8"
-        />}
+        <CursorZoom key={selected.url} className="aspect-square w-full" onZoom={() => setZoomUrl(selected.url)}>
+          <PreviewPhoto
+            image={{ url: zoomUrl === selected.url ? selected.url : selected.detail ?? selected.url, srcSet: zoomUrl === selected.url ? undefined : selected.detailSrcSet, alt: selected.alt || title }}
+            sizes="(max-width: 1023px) 100vw, 55vw"
+            preload={selected.url === supported[0]?.url}
+            className="p-5 sm:p-8"
+          />
         </CursorZoom>
       </button>
       <p className="mt-2 text-xs text-muted-foreground">Abre la foto para verla más grande. En computadora, pasa el cursor para acercar.</p>
@@ -63,13 +57,7 @@ export function ProductGallery({
                 aria-label={`Ver imagen ${index + 1} de ${supported.length}`}
                 aria-pressed={active}
               >
-                <Image
-                  src={image.url}
-                  alt=""
-                  fill
-                  sizes="120px"
-                  className="object-contain p-2"
-                />
+                <PreviewPhoto image={{ url: image.url, thumbnail: image.thumbnail, alt: "" }} sizes="120px" className="p-2" />
               </button>
             );
           })}

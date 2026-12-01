@@ -20,7 +20,8 @@ import {
   productSerialNumbers,
   products,
 } from "@/db/schema";
-import { getR2PublicUrl } from "@/features/images/server/r2-public-url";
+import { imageOptimization } from "@/features/images/domain/image-variants";
+import { productPhoto } from "@/features/images/server/photo-urls";
 import { productSearchCondition } from "./product-search";
 import type { ProductListQuery } from "@/validators/admin-query";
 
@@ -105,11 +106,12 @@ export async function listAdminProducts(db: Database, query: ProductListQuery) {
       updatedAt: products.updatedAt,
       physicalStock: sql<number>`coalesce(${stockSummary.physicalStock}, 0)::int`,
       availableStock: sql<number>`coalesce(${stockSummary.availableStock}, 0)::int`,
-      primaryImage: sql<string | null>`(
-        select pi.storage_key
+      image: sql<{ storageKey: string; metadata: Record<string, unknown> | null } | null>`(
+        select json_build_object('storageKey', pi.storage_key, 'metadata', pi.metadata)
         from ${productImages} pi
         where pi.product_id = ${products.id}
           and pi.storage_key is not null
+          and pi.metadata->>'deletionPending' is distinct from 'true'
         order by pi.is_primary desc, pi.sort_order asc, pi.created_at asc
         limit 1
       )`,
@@ -132,7 +134,10 @@ export async function listAdminProducts(db: Database, query: ProductListQuery) {
   ]);
 
   const total = totalResult[0]?.value ?? 0;
-  return { rows: rows.map((row) => ({ ...row, primaryImage: row.primaryImage ? getR2PublicUrl(row.primaryImage) : null })), total, pageCount: Math.max(1, Math.ceil(total / query.pageSize)) };
+  return { rows: rows.map(({ image, ...row }) => {
+    const photo = image && productPhoto(image.storageKey, row.title, image.metadata);
+    return { ...row, primaryImage: photo?.thumbnail ?? photo?.url ?? null };
+  }), total, pageCount: Math.max(1, Math.ceil(total / query.pageSize)) };
 }
 
 /** Lightweight review data, fetched once when a row's gallery or compatibility is opened. */
@@ -143,7 +148,7 @@ export async function getAdminProductReview(db: Database, productId: string) {
   });
   if (!product) return null;
   const [images, compatibilities, availability] = await Promise.all([
-    db.select({ storageKey: productImages.storageKey, alt: productImages.alt })
+    db.select({ storageKey: productImages.storageKey, alt: productImages.alt, metadata: productImages.metadata })
       .from(productImages).where(eq(productImages.productId, productId))
       .orderBy(desc(productImages.isPrimary), asc(productImages.sortOrder), asc(productImages.createdAt)),
     db.select({ brand: brands.name, model: productCompatibilities.model })
@@ -153,7 +158,7 @@ export async function getAdminProductReview(db: Database, productId: string) {
     db.select({ quantity: sql<number>`coalesce(sum(${inventoryItems.quantity}), 0)::int` })
       .from(inventoryItems).where(and(eq(inventoryItems.productId, productId), eq(inventoryItems.status, "AVAILABLE"))),
   ]);
-  return { availableStock: availability[0]?.quantity ?? 0, images: images.flatMap((image) => image.storageKey ? [{ url: getR2PublicUrl(image.storageKey), alt: image.alt || product.title }] : []), compatibilities };
+  return { availableStock: availability[0]?.quantity ?? 0, images: images.flatMap((image) => image.storageKey ? productPhoto(image.storageKey, image.alt || product.title, image.metadata) ?? [] : []), compatibilities };
 }
 
 export async function getAdminProductDetail(db: Database, productId: string) {
@@ -181,10 +186,15 @@ export async function getAdminProductDetail(db: Database, productId: string) {
 
   return {
     ...product,
-    images: product.images.map((image) => ({
-      ...image,
-      url: image.storageKey ? getR2PublicUrl(image.storageKey) : null,
-    })),
+    images: product.images.map((image) => {
+      const photo = image.storageKey && productPhoto(image.storageKey, image.alt || product.title, image.metadata);
+      return {
+        ...image,
+        url: photo ? photo.url : null,
+        thumbnail: photo ? photo.thumbnail : undefined,
+        optimizationPending: Boolean(photo && !imageOptimization(image.metadata?.imageOptimization)),
+      };
+    }),
     summary: {
       physicalStock,
       availableStock,
