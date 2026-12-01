@@ -1,3 +1,4 @@
+import { photoObjectKey } from "./helpers/photo-key";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { goToQuickAddStep } from "./helpers/quick-add-wizard";
@@ -129,21 +130,32 @@ test("product preview loads one original on demand and links exact stock with lo
     const boxes = (await pool.query("insert into locations(code,name,type,parent_id) values($1,'Caja UX 1','BOX',$3),($2,'Caja UX 2','BOX',$3) returning id", [`B1-${suffix}`, `B2-${suffix}`, warehouse])).rows;
     for (let n = 0; n < 22; n++) await pool.query("insert into inventory_items(product_id,location_id,quantity,legacy_bag_number,status) values($1,$2,2,$3,$4)", [product.id, boxes[n % 2].id, n === 0 ? "4" : null, n === 21 ? "RESERVED" : "AVAILABLE"]);
     const keys = [0, 1].map(() => `products/${product.id}/${crypto.randomUUID()}.png`);
-    const urls = keys.map(key => `http://127.0.0.1:5555/jombubox-e2e/${key}`);
+    const imageIds: string[] = [];
+    const rawUrls = keys.map(key => `http://127.0.0.1:5555/jombubox-e2e/${key}`);
     for (let n = 0; n < 2; n++) {
-      await request.put(urls[n]!, { headers: { Authorization: "local-fixture", "Content-Type": "image/png" }, data: testImage(2400, 1800) });
-      await pool.query("insert into product_images(product_id,provider,storage_key,alt,is_primary,sort_order) values($1,'R2',$2,$3,$4,$5)", [product.id, keys[n], `Foto ${n}`, n === 0, n]);
+      await request.put(rawUrls[n]!, { headers: { Authorization: "local-fixture", "Content-Type": "image/png" }, data: testImage(2400, 1800) });
+      const { rows } = await pool.query("insert into product_images(product_id,provider,storage_key,alt,is_primary,sort_order) values($1,'R2',$2,$3,$4,$5) returning id", [product.id, keys[n], `Foto ${n}`, n === 0, n]);
+      imageIds.push(rows[0].id);
     }
     await login(page);
+    const origin = new URL(page.url()).origin;
+    for (const imageId of imageIds) {
+      expect((await page.request.post(`/api/products/images/${imageId}`, { headers: { origin } })).ok()).toBe(true);
+    }
+    const review = await (await page.request.get(`/api/admin/products/${product.id}/review`)).json() as {
+      images: { url: string; thumbnail: string }[];
+    };
+    const urls = review.images.map((image) => new URL(image.url, origin).href);
+    expect(urls.map(photoObjectKey)).toEqual(keys);
     const originals: string[] = []; const mutations: string[] = [];
     page.on("request", req => { if (urls.includes(req.url())) { originals.push(req.url()); if (req.method() !== "GET") mutations.push(req.method()); } });
     await page.goto(`/admin/productos?q=${product.sku}`);
     const trigger = page.getByRole("button", { name: `Ver fotos de ${product.title}` });
-    await expect(trigger.locator("img")).toHaveAttribute("src", /\/_next\/image\?/u);
+    await expect(trigger.locator("img")).toHaveAttribute("src", review.images[0]!.thumbnail);
     expect(originals).toHaveLength(0);
     await trigger.click(); const viewer = page.getByRole("dialog", { name: "Fotos del producto" });
     const original = viewer.locator("[data-product-zoom] img");
-    await expect(original).toHaveAttribute("src", urls[0]!);
+    await expect(original).toHaveAttribute("src", review.images[0]!.url);
     await expect.poll(() => original.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2400);
     expect(originals).toEqual([urls[0]]);
     await expect(viewer.getByText("Disponible en inventario · 42 piezas")).toBeVisible();
@@ -158,8 +170,8 @@ test("product preview loads one original on demand and links exact stock with lo
       await expect(viewer.locator("[data-product-zoom]")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
     } else { await original.tap(); expect(await viewer.locator("[data-product-zoom]").evaluate(el => (el as HTMLElement).style.transform)).not.toBe("scale(2.25)"); }
     await viewer.getByRole("button", { name: "Cerrar ventana" }).click();
-    await trigger.click(); await expect(original).toHaveAttribute("src", urls[0]!);
-    await viewer.getByRole("button", { name: "Siguiente", exact: true }).click(); await expect(original).toHaveAttribute("src", urls[1]!);
+    await trigger.click(); await expect(original).toHaveAttribute("src", review.images[0]!.url);
+    await viewer.getByRole("button", { name: "Siguiente", exact: true }).click(); await expect(original).toHaveAttribute("src", review.images[1]!.url);
     expect(originals.every(url => urls.includes(url))).toBe(true); expect(mutations).toEqual([]);
     await viewer.getByRole("link", { name: "Buscar en inventario", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`productId=${product.id}`, "u"));

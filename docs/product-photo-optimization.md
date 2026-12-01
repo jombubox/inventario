@@ -55,6 +55,19 @@ The sample returned Vercel image optimizer `HIT`, `MISS` and `STALE`. The raw R2
 
 The four 640 px variants total 200,086 bytes, **95.6% smaller than their originals**. Individual reductions range from 79.1% to 98.4%. This compares file sizes, not production page transfers against the already-optimized Vercel baseline. Derivatives add 1.061 MB, or 23.6% of these originals. Wall-clock processing for all three variants per source was 296–444 ms on the development machine. Four samples cannot establish behavior across the entire catalog.
 
+### Matched local page measurement
+
+The same four production source photos were copied into disposable storage and distributed over three local products. I measured the candidate with its legacy original fallback, then performed the local backfill and refreshed the catalog tags. Both passes used the same data, routes, viewport profiles and local Next.js development server. The table shows product image transfer bytes, including the resource-timing header allowance.
+
+| Profile and page | Legacy fallback requests / bytes | Backfilled requests / bytes | Reduction |
+| --- | ---: | ---: | ---: |
+| Desktop home and catalog, each | 3 / 705,498 | 3 / 139,736 | 80.2% |
+| Pixel 5 home and catalog, each | 3 / 705,498 | 3 / 139,736 | 80.2% |
+| Desktop detail | 5 / 4,735,157 | 5 / 309,902 | 93.5% |
+| Pixel 5 detail | 4 / 4,506,183 | 5 / 309,902 | 93.1% |
+
+The backfilled sample requested only catalog, detail and thumbnail renditions in these navigations. The single duplicate original request in the desktop detail baseline disappeared. CLS stayed at zero. Local LCP ranged from 316–508 ms before and 328–416 ms after, with no clear across-page improvement in six single navigations. A visual comparison on one detailed board kept its connectors and main markings legible at the sampled display size. The full-resolution viewer remains available for fine printed numbers. The matched test quantifies the benefit over the same application's original fallback. The live site already transforms product images, so the production savings remain unmeasured.
+
 ### Alternatives and budget
 
 - Browser encoders would avoid Vercel CPU for derivative creation, but would require more uploads and authorization, browser memory for decoded originals and independent server validation. Native processing reuses the direct-upload verification read and gives consistent orientation, color handling and quality.
@@ -74,7 +87,7 @@ pnpm images:backfill --batch 10 --limit 50
 pnpm images:backfill --apply --bucket jumbobox-products --batch 10 --limit 50 --checkpoint ./photo-backfill-production-v1.json
 ```
 
-Run with the same checkpoint to continue ordered batches. Dry-run is the default and inventories image rows and derivative metadata without mutating storage or PostgreSQL. It reports estimated operations and known bytes. Apply processes one image at a time, retries transient errors with backoff and commits a checkpoint atomically after each completed image. An invalid legacy file can stop the batch at that image for review. A dry-run with a separate scan can verify an existing manifest. If a derivative is missing, apply attempts create-only repair. It will reject a mismatched existing derivative. Keep the checkpoint and investigate the associated row and R2 metadata before retrying. Originals, products, SKU, image IDs, ordering and primary selection acquire no backfill changes. The existing public projection has a five-minute freshness window for CLI updates. Admin uploads and manual retries invalidate immediately after the commit.
+Run with the same checkpoint to continue ordered batches. Dry-run is the default and inventories image rows and derivative metadata without mutating storage or PostgreSQL. It reports estimated operations and known bytes. Continue a paged dry-run with --after followed by the reported next cursor. Apply processes one image at a time, retries transient errors with backoff and commits a checkpoint atomically after each completed image. An invalid legacy file can stop the batch at that image for review. A dry-run with a separate scan can verify an existing manifest. If a derivative is missing, apply attempts create-only repair. It will reject a mismatched existing derivative. Keep the checkpoint and investigate the associated row and R2 metadata before retrying. Originals, products, SKU, image IDs, ordering and primary selection acquire no backfill changes. The existing public projection has a five-minute freshness window for CLI updates. Admin uploads and manual retries invalidate immediately after the commit.
 
 1. Review and release Neon PR #3 in order with the image PR. Rebase the image PR onto the new main if PR #3 is squash-merged. This change uses the existing JSONB field and requires no migration.
 2. Verify the candidate on isolated Vercel inputs before a separately authorized production promotion. Test genuine production-origin direct PUT with an authorized legitimate photo and check the 10 MiB streaming viewer. Keep the temporary upload CORS allowlist and lifecycle rule. Verify authenticated R2 reads and scoped access before switching the alias.

@@ -1,3 +1,4 @@
+import { photoObjectKey } from "./helpers/photo-key";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator } from "@playwright/test";
 import { Pool } from "pg";
@@ -166,7 +167,9 @@ test("product/contact visuals fit all sizes and themes; sticky CTA yields to gal
         const dialog = page.getByRole("dialog");
         await expect(dialog).toBeVisible();
         await expect(bar).not.toBeVisible();
-        await expect(dialog.locator("img").first()).toHaveAttribute("src", objectUrl);
+        const original = dialog.locator("img").first();
+        await expect(original).toHaveAttribute("src", /\/original$/u);
+        expect(photoObjectKey((await original.getAttribute("src"))!)).toBe(objectKey);
         await expect.poll(() => dialog.locator("img").first().evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(1600);
         if (size.width === 1440 && !testInfo.project.name.startsWith("mobile")) {
           await dialog.locator("[data-product-zoom]").hover();

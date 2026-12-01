@@ -1,3 +1,4 @@
+import { photoObjectKey } from "./helpers/photo-key";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 import { goToQuickAddStep } from "./helpers/quick-add-wizard";
@@ -102,8 +103,7 @@ test("Product Edit manages persisted photos, retries safely, refreshes thumbnail
     const publicPhoto = catalog.getByRole("img", { name: primary.alt, exact: true }).first();
     const src = await publicPhoto.getAttribute("src");
     expect(src).toMatch(/^\/api\/photos\/v1\//u);
-    const storageKey = (url: string) => JSON.parse(Buffer.from(url.split("/")[4]!.split(".")[0]!, "base64url").toString()).key;
-    expect(storageKey(src!)).toBe(storageKey(primary.url));
+    expect(photoObjectKey(src!)).toBe(photoObjectKey(primary.url));
     expect((await catalog.request.get(src!)).ok()).toBe(true);
   } finally { await catalog.close(); }
 

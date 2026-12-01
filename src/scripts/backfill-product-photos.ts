@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { and, asc, eq, gt, isNotNull, sql } from "drizzle-orm";
+import { and, asc, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import type { Database } from "@/db/connection";
@@ -15,7 +15,7 @@ import { parseServerEnv } from "@/lib/env-schema";
 const { values } = parseArgs({ options: {
   apply: { type: "boolean" }, bucket: { type: "string" },
   limit: { type: "string", default: "50" }, batch: { type: "string", default: "10" },
-  checkpoint: { type: "string" },
+  checkpoint: { type: "string" }, after: { type: "string" },
 } });
 
 function boundedInteger(value: string, max: number) {
@@ -49,11 +49,15 @@ async function main() {
   const target = createHash("sha256").update(JSON.stringify([
     dbUrl.host, dbUrl.pathname, env.CLOUDFLARE_ACCOUNT_ID, env.R2_BUCKET_NAME,
   ])).digest("hex");
-  let cursor: string | undefined;
+  const imageId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u;
+  if (values.after !== undefined && (values.apply || !imageId.test(values.after))) {
+    throw new Error("--after requires a valid dry-run cursor.");
+  }
+  let cursor = values.after;
   if (values.checkpoint) {
     try {
       const saved = JSON.parse(await readFile(values.checkpoint, "utf8")) as { target: string; cursor: string };
-      if (saved.target !== target || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(saved.cursor)) {
+      if (saved.target !== target || !imageId.test(saved.cursor)) {
         throw new Error("Checkpoint destination or cursor is invalid.");
       }
       cursor = saved.cursor;
@@ -71,7 +75,7 @@ async function main() {
   try {
     while (summary.scanned < limit) {
       const rows = await db.select().from(photos).where(and(
-        eq(photos.provider, "CLOUDFLARE_R2"), isNotNull(photos.storageKey),
+        inArray(photos.provider, ["CLOUDFLARE_R2", "R2"]), isNotNull(photos.storageKey),
         cursor ? gt(photos.id, cursor) : undefined,
         sql`${photos.metadata}->>'deletionPending' is distinct from 'true'`,
       )).orderBy(asc(photos.id)).limit(Math.min(batch, limit - summary.scanned));
@@ -149,7 +153,8 @@ main().catch((error) => {
   // Provider errors may contain internal endpoints or object keys.
   console.error("Backfill stopped at the current image. The last completed checkpoint can be resumed.",
     error instanceof Error && [
-      "Invalid batch or limit.", "Checkpoint destination or cursor is invalid.",
+      "Invalid batch or limit.",
+      "--after requires a valid dry-run cursor.", "Checkpoint destination or cursor is invalid.",
       "Apply requires --bucket matching R2_BUCKET_NAME and a separate --checkpoint file.",
     ].includes(error.message) ? error.message : error instanceof Error ? error.name : "Unknown error");
   process.exitCode = 1;
