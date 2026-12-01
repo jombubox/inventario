@@ -155,7 +155,7 @@ test("product preview loads one original on demand and links exact stock with lo
     expect(originals).toHaveLength(0);
     await trigger.click(); const viewer = page.getByRole("dialog", { name: "Fotos del producto" });
     const original = viewer.locator("[data-product-zoom] img");
-    await expect(original).toHaveAttribute("src", review.images[0]!.url);
+    await expect.poll(() => original.evaluate((image: HTMLImageElement) => image.src)).toBe(urls[0]);
     await expect.poll(() => original.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2400);
     expect(originals).toEqual([urls[0]]);
     await expect(viewer.getByText("Disponible en inventario · 42 piezas")).toBeVisible();
@@ -170,8 +170,8 @@ test("product preview loads one original on demand and links exact stock with lo
       await expect(viewer.locator("[data-product-zoom]")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
     } else { await original.tap(); expect(await viewer.locator("[data-product-zoom]").evaluate(el => (el as HTMLElement).style.transform)).not.toBe("scale(2.25)"); }
     await viewer.getByRole("button", { name: "Cerrar ventana" }).click();
-    await trigger.click(); await expect(original).toHaveAttribute("src", review.images[0]!.url);
-    await viewer.getByRole("button", { name: "Siguiente", exact: true }).click(); await expect(original).toHaveAttribute("src", review.images[1]!.url);
+    await trigger.click(); await expect.poll(() => original.evaluate((image: HTMLImageElement) => image.src)).toBe(urls[0]);
+    await viewer.getByRole("button", { name: "Siguiente", exact: true }).click(); await expect.poll(() => original.evaluate((image: HTMLImageElement) => image.src)).toBe(urls[1]);
     expect(originals.every(url => urls.includes(url))).toBe(true); expect(mutations).toEqual([]);
     await viewer.getByRole("link", { name: "Buscar en inventario", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`productId=${product.id}`, "u"));
