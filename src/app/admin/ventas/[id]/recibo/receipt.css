@@ -13,7 +13,7 @@
     display: none;
   }
 
-  .admin-workspace:has(#sales-receipt) { display: block; min-height: 0; }
+  .admin-workspace:has(#sales-receipt) { display: block; min-height: 0; background: #fff; }
   .admin-workspace:has(#sales-receipt) main { padding: 0; }
 
   #sales-receipt {
@@ -30,6 +30,8 @@
     background: transparent;
     border-color: #b0b0b0;
   }
+
+  #sales-receipt { background: #fff; }
 
   #sales-receipt .overflow-x-auto { overflow: visible; }
   #sales-receipt table { table-layout: fixed; font-size: 10pt; }

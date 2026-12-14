@@ -100,7 +100,17 @@ test("admin registers a shipped sale, records payments, returns, refunds, prints
     await page.getByRole("button", { name: "Registrar devolución", exact: true }).click(); await page.getByLabel(/^Cantidad a devolver ·/u).fill("1"); await page.getByLabel(/^Destino ·/u).selectOption("DAMAGED"); await page.getByLabel("Motivo de devolución", { exact: true }).fill("Daño al recibir"); await page.getByLabel("Condición del producto devuelto").fill("Conector dañado"); await page.getByLabel("Abono por devolución (MXN)").fill("100.01"); await page.getByRole("button", { name: "Confirmar: registrar devolución" }).click(); await expect(page.getByText("Pago: Reembolso pendiente", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Registrar reembolso", exact: true }).click(); await page.getByRole("button", { name: "Confirmar: registrar reembolso realizado" }).click(); await expect(page.getByText("Pago: Pagada", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Ver recibo" }).click(); await expect(page.getByRole("heading", { name: "Recibo comercial de venta" })).toBeVisible(); await expect(page.getByText("Este recibo no es una factura fiscal ni un CFDI.")).toBeVisible();
-    await page.emulateMedia({ media: "print" }); await expect(page.locator("#sales-receipt")).toBeVisible(); await page.screenshot({ path: testInfo.outputPath("receipt-print.png"), fullPage: true }); if (!testInfo.project.name.startsWith("mobile")) await page.pdf({ path: testInfo.outputPath("receipt.pdf"), format: "A4" }); await page.emulateMedia({ media: "screen" });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.emulateMedia({ media: "print" });
+    const receipt = page.locator("#sales-receipt");
+    await expect(receipt).toBeVisible();
+    await expect(receipt).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(receipt).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(page.locator(".admin-workspace")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await page.screenshot({ path: testInfo.outputPath("receipt-print.png"), fullPage: true });
+    if (!testInfo.project.name.startsWith("mobile")) await page.pdf({ path: testInfo.outputPath("receipt.pdf"), format: "A4" });
+    await page.emulateMedia({ media: "screen", colorScheme: "light" });
     await page.goto("/admin/ventas"); await page.getByLabel("Buscar ventas", { exact: true }).fill(marker); await page.getByRole("combobox", { name: "Estado de venta", exact: true }).selectOption("COMPLETED"); await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click(); await expect(page.getByRole("link", { name: "Ver venta", exact: true })).toHaveCount(1);
     const download = await page.request.get(`/api/admin/sales/export?q=${marker}`); expect(download.status()).toBe(200); expect(await download.text()).toContain(marker); expect((await page.request.get(`/api/admin/sales/export?report=true&q=${marker}`)).status()).toBe(200);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true); await page.screenshot({ path: testInfo.outputPath("sales-history.png"), fullPage: true });
