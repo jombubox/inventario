@@ -110,6 +110,7 @@ The full browser regression suite covers authentication, public/private catalog 
 - `b93afd1` introduces the shared theme, public adaptations, admin layout, print styles, image assets and browser coverage.
 - `9324afd` refines layout, marquee behavior, contrast and test selectors.
 - `3b0e44d` addresses stock pagination at 320 px and labels the image management controls.
+- `9feb1f1` verifies black text and a white workspace when printing from dark mode.
 
 The review evidence and this report are bundled with the branch. The full changed-file list is available on the draft. [Files changed in pull request #5](https://github.com/jombubox/inventario/pull/5/files)
 
