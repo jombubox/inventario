@@ -47,3 +47,23 @@ test("mobile navigation and filter drawers restore keyboard focus", async ({ pag
   await expect(drawer).not.toBeVisible();
   await expect(filters).toBeFocused();
 });
+
+
+test("new-sale stock pagination fits a 320 px viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/login");
+  await page.getByLabel("Correo electrónico").fill(process.env.ADMIN_EMAIL ?? "admin@e2e.local");
+  await page.getByLabel("Contraseña").fill(process.env.ADMIN_PASSWORD ?? "JombuBox-E2E-Admin-123!");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL(/\/admin$/u);
+
+  await page.goto("/admin/ventas/nueva");
+  await expect(page.getByRole("button", { name: "Orígenes anteriores" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Más orígenes" })).toBeVisible();
+
+  for (const theme of ["light", "dark"]) {
+    await page.getByRole("combobox", { name: "Tema de color" }).selectOption(theme);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  }
+});
