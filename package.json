@@ -80,7 +80,9 @@
       "express@5.2.1>body-parser": "2.4.0",
       "@eslint/eslintrc@3.3.6>js-yaml": "4.3.2",
       "source-map-js@1.2.1": "1.2.2",
-      "cross-spawn@7": "7.1.0"
+      "cross-spawn@7": "7.1.1",
+      "miniflare>ws": "8.23.0",
+      "exceljs>unzipper": "0.12.5"
     }
   },
   "packageManager": "pnpm@10.15.0"
