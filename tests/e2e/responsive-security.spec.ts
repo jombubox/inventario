@@ -2,19 +2,22 @@ import { expect, test } from "@playwright/test";
 
 const viewports = [
   { width: 320, height: 720 },
+  { width: 360, height: 800 },
   { width: 375, height: 812 },
   { width: 390, height: 844 },
-  { width: 768, height: 900 },
+  { width: 430, height: 932 },
+  { width: 768, height: 1024 },
+  { width: 844, height: 390 },
   { width: 1024, height: 900 },
   { width: 1280, height: 900 },
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 },
 ] as const;
 
 test("public and login shells remain usable at release viewports", async ({ page }, testInfo) => {
-  // Forty page visits now cover contact and product detail as well as the shells.
-  test.setTimeout(90_000);
-  test.skip(testInfo.project.name.startsWith("mobile"), "The desktop project explicitly exercises all eight release viewports.");
+  test.setTimeout(140_000);
+  test.skip(testInfo.project.name.startsWith("mobile"), "The desktop project exercises the complete viewport matrix.");
 
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
@@ -36,7 +39,7 @@ test("the light and dark theme choice persists after navigation and reload", asy
   expect(["light", "dark"]).toContain(initialTheme);
   const nextTheme = initialTheme === "dark" ? "light" : "dark";
 
-  await page.getByRole("button", { name: /Cambiar a modo (?:claro|oscuro)/u }).click();
+  await page.getByRole("combobox", { name: "Tema de color" }).selectOption(nextTheme);
   await expect(root).toHaveAttribute("data-theme", nextTheme);
   await page.reload();
   await expect(root).toHaveAttribute("data-theme", nextTheme);

@@ -179,8 +179,7 @@ test.describe("remote staging smoke", () => {
     await expect(page.locator("article").filter({ hasText: partNumber }).first()).toContainText("5");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 
-    const mobileNav = page.getByRole("navigation", { name: "Navegación móvil de gestión" });
-    await mobileNav.getByRole("button", { name: "Agregar producto" }).click();
+    await page.locator("[data-admin-quick-add]").getByRole("button", { name: "Agregar producto" }).click();
     const dialog = page.getByRole("dialog", { name: "Agregar producto al inventario" });
     await expect(dialog.getByLabel("Buscar producto")).toBeFocused();
     await dialog.getByLabel("Buscar producto").fill(editedPrimarySerial.slice(-8));

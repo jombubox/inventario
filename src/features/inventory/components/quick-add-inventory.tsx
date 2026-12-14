@@ -497,7 +497,7 @@ function QuickAddDialog({
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) close();
       }}
-      className="top-[var(--quick-add-viewport-top,0px)] m-0 h-svh max-h-[min(100svh,var(--quick-add-viewport-height,100svh))] w-full max-w-none overflow-hidden bg-transparent p-0 text-foreground backdrop:bg-overlay/55 sm:top-0 sm:m-auto sm:h-auto sm:max-h-[92dvh] sm:w-[min(52rem,calc(100%-2rem))] sm:rounded-md"
+      className="top-[var(--quick-add-viewport-top,0px)] m-0 h-svh max-h-[min(100svh,var(--quick-add-viewport-height,100svh))] w-full max-w-none overflow-hidden bg-transparent p-0 text-foreground backdrop:bg-overlay/55 sm:top-0 sm:m-auto sm:h-auto sm:max-h-[92dvh] sm:w-[min(52rem,calc(100%-2rem))] sm:rounded-surface"
     >
       <form
         action={formAction}
@@ -532,7 +532,7 @@ function QuickAddDialog({
             }
           }
         }}
-        className="flex h-full min-h-0 flex-col overflow-hidden bg-background sm:h-auto sm:max-h-[92dvh] sm:rounded-md sm:shadow-lg"
+        className="flex h-full min-h-0 flex-col overflow-hidden bg-background sm:h-auto sm:max-h-[92dvh] sm:rounded-surface sm:border sm:border-border sm:shadow-dialog"
         noValidate
       >
         <input type="hidden" name="productMode" value={productMode} />
@@ -568,7 +568,7 @@ function QuickAddDialog({
         <input type="hidden" name="acquiredAt" value={information.acquiredAt} />
         <input type="hidden" name="notes" value={information.notes} />
 
-        <header className="shrink-0 flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-7 sm:py-5">
+        <header className="shrink-0 flex items-start justify-between gap-4 border-b border-border bg-card px-4 py-4 sm:px-7 sm:py-5">
           <div className="min-w-0 flex-1">
             <p className="text-small font-semibold text-link">
               {step === "create" && state.status !== "success" ? `Paso ${wizardStep} de 5` : "Entrada rápida"}

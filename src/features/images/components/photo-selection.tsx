@@ -26,7 +26,7 @@ function PhotoThumbnail({ file }: { file: File }) {
     if (element) element.style.backgroundImage = `url("${url}")`;
     return () => { if (element) element.style.backgroundImage = ""; URL.revokeObjectURL(url); };
   }, [file]);
-  return <><button type="button" className="block w-full rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Ver foto: ${file.name}`} onClick={() => setPreview(urlRef.current)}><div ref={ref} role="img" aria-label={file.name} className="aspect-square rounded-md bg-white bg-contain bg-center bg-no-repeat" /></button>
+  return <><button type="button" className="block w-full rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Ver foto: ${file.name}`} onClick={() => setPreview(urlRef.current)}><div ref={ref} role="img" aria-label={file.name} className="aspect-square rounded-md bg-photo-surface bg-contain bg-center bg-no-repeat" /></button>
     {preview ? <Modal title="Vista previa de la foto" onClose={() => setPreview(null)}><ImagePreview title={file.name} images={[{ url: preview, alt: file.name }]} /></Modal> : null}</>;
 }
 

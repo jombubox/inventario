@@ -26,11 +26,7 @@ function currentOrigin(page: Page): string {
 async function ensureTheme(page: Page, theme: "light" | "dark") {
   const root = page.locator("html");
   if (await root.getAttribute("data-theme") !== theme) {
-    await page
-      .getByRole("button", {
-        name: theme === "dark" ? "Cambiar a modo oscuro" : "Cambiar a modo claro",
-      })
-      .click();
+    await page.getByRole("combobox", { name: "Tema de color" }).selectOption(theme);
   }
   await expect(root).toHaveAttribute("data-theme", theme);
 }

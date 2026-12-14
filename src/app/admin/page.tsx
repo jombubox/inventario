@@ -40,10 +40,10 @@ export default async function AdminPage() {
         <h2 id="metrics-title" className="sr-only">Indicadores principales</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {Object.entries(metricLabels).map(([key, label]) => (
-            <Card key={key}>
+            <Card key={key} className="border-t-2 border-t-primary/60">
               <CardContent className="p-5">
                 <p className="text-small text-muted-foreground">{label}</p>
-                <p className="mt-2 text-3xl font-semibold tracking-tight text-navy">
+                <p className="mt-2 text-3xl font-bold tracking-tight text-link tabular-nums">
                   {data.metrics[key as keyof typeof data.metrics].toLocaleString("es-MX")}
                 </p>
               </CardContent>
@@ -54,18 +54,18 @@ export default async function AdminPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex-row items-center justify-between"><CardTitle>Última importación</CardTitle><Link href="/admin/importar" className="text-small font-semibold text-link hover:underline">Abrir importador</Link></CardHeader>
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2"><CardTitle>Última importación</CardTitle><Link href="/admin/importar" className="text-small font-semibold text-link hover:underline">Abrir importador</Link></CardHeader>
           <CardContent>{data.latestImport ? <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-navy">{data.latestImport.filename}</p><p className="mt-1 text-small text-muted-foreground">{data.latestImport.successfulRows} válidas · {data.latestImport.warningRows} con avisos · {data.latestImport.failedRows} omitidas/fallidas</p></div><div className="sm:text-right"><Badge variant={data.latestImport.status === "COMPLETED" ? "success" : data.latestImport.status === "FAILED" ? "danger" : "warning"}>{formatImportStatus(data.latestImport.status)}</Badge><p className="mt-2 text-xs text-muted-foreground">{formatDateTime(data.latestImport.completedAt ?? data.latestImport.createdAt)}</p></div></div> : <EmptyState title="Aún no hay importaciones" description="Descarga la plantilla y valida el primer archivo XLSX." />}</CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex-row items-center justify-between"><CardTitle>Errores de importación recientes</CardTitle><Badge variant={data.recentImportErrors.length > 0 ? "danger" : "neutral"}>{data.recentImportErrors.length}</Badge></CardHeader>
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2"><CardTitle>Errores de importación recientes</CardTitle><Badge variant={data.recentImportErrors.length > 0 ? "danger" : "neutral"}>{data.recentImportErrors.length}</Badge></CardHeader>
           <CardContent>{data.recentImportErrors.length > 0 ? <div className="divide-y divide-border">{data.recentImportErrors.map((job) => <div key={job.id} className="flex items-center justify-between gap-4 py-2 first:pt-0 last:pb-0"><div className="min-w-0"><p className="truncate text-small font-semibold text-navy">{job.filename}</p><p className="text-xs text-muted-foreground">{formatDateTime(job.createdAt)}</p></div><span className="text-small font-semibold text-danger">{job.status === "FAILED" ? "Falló" : `${job.failedRows} fila(s)`}</span></div>)}</div> : <p className="text-small text-muted-foreground">No hay fallos recientes que requieran atención.</p>}</CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
         <Card>
-          <CardHeader className="flex-row items-center justify-between">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Movimientos recientes</CardTitle>
             <Badge>{data.recentMovements.length}</Badge>
           </CardHeader>
@@ -112,7 +112,7 @@ export default async function AdminPage() {
       </div>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle>Productos actualizados recientemente</CardTitle>
           <Link href="/admin/productos" className="text-small font-semibold text-link hover:underline">Ver productos</Link>
         </CardHeader>

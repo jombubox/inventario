@@ -28,25 +28,22 @@ export function AdminNavLink({
   href,
   label,
   icon,
-  mobile = false,
 }: {
   href: string;
   label: string;
   icon: AdminIcon;
-  mobile?: boolean;
 }) {
   const pathname = usePathname();
-  const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
+  const active = href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center gap-3 rounded-md font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-        mobile ? "min-h-10 px-3 text-small" : "min-h-11 px-3 text-small",
+        "group flex min-h-11 items-center gap-3 rounded-control px-3 text-small font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
         active
-          ? "bg-primary-soft text-primary-active"
+          ? "bg-selected text-primary-active"
           : "text-muted-foreground hover:bg-muted hover:text-navy",
       )}
     >

@@ -256,7 +256,7 @@ test("theme tokens, persistence, admin surfaces and mobile layout match the pale
     await page.setViewportSize(size);
     for (const theme of ["light", "dark"] as const) {
       await page.goto("/admin");
-      if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("button", { name: theme === "dark" ? "Cambiar a modo oscuro" : "Cambiar a modo claro" }).click();
+      if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("combobox", { name: "Tema de color" }).selectOption(theme);
       for (const path of ["", "/productos", "/inventario", "/marcas", "/tipos-de-pieza", "/ubicaciones"]) {
         await page.goto(`/admin${path}`);
         const headings: Record<string, string> = { "": "Panel de control", "/productos": "Productos", "/inventario": "Inventario", "/marcas": "Marcas", "/tipos-de-pieza": "Tipos de pieza", "/ubicaciones": "Ubicaciones" };

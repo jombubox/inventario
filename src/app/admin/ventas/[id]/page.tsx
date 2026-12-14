@@ -10,6 +10,7 @@ import { getSale } from "@/features/sales/data/sales-queries";
 import { money, saleLabel } from "@/features/sales/domain/sales";
 import { formatDateTime, formatInventoryCondition } from "@/lib/format";
 import { MoneyBreakdown } from "@/features/sales/components/sales-fields";
+import { SaleStatusBadge } from "@/features/sales/components/sale-status-badge";
 import { SaleControls } from "@/features/sales/components/sale-controls";
 
 function FulfillmentChanges({ details }: { details: Record<string, unknown> }) {
@@ -23,7 +24,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
   const d = await getSale(getDb(), id); if (!d) notFound(); const { sale: s } = d;
   return <div className="mx-auto w-full max-w-6xl space-y-6">
     <PageHeader eyebrow="Ventas" title={s.folio} description={`Registrada el ${formatDateTime(s.createdAt)}`} actions={s.completedAt ? <Link className={buttonStyles({ variant: "outline" })} href={`/admin/ventas/${id}/recibo`}>Ver recibo</Link> : undefined} />
-    <div className="flex flex-wrap gap-3 text-small font-semibold"><span className="rounded-lg bg-muted p-3">Venta: {saleLabel(s.status)}</span><span className="rounded-lg bg-muted p-3">Pago: {saleLabel(d.paymentStatus)}</span><span className="rounded-lg bg-muted p-3">Entrega: {saleLabel(s.deliveryStatus)}</span></div>
+    <div className="flex flex-wrap gap-3 text-small font-semibold"><SaleStatusBadge label="Venta" status={s.status} /><SaleStatusBadge label="Pago" status={d.paymentStatus} /><SaleStatusBadge label="Entrega" status={s.deliveryStatus} /></div>
     <SaleControls detail={d} />
     <div className="grid gap-5 md:grid-cols-2"><Card className="space-y-2 break-words p-5"><h2 className="text-h3">Cliente</h2><p>{s.customer.name || "Venta de mostrador"}</p><p>{s.customer.phone || "Sin celular"}</p><p>{s.customer.email}</p><p>{s.customer.company}</p><p>{s.customer.rfc ? `RFC: ${s.customer.rfc}` : ""}</p><p className="whitespace-pre-wrap text-small text-muted-foreground">{s.customer.notes}</p></Card>
       <Card className="space-y-2 break-words p-5"><h2 className="text-h3">Entrega</h2><p>{saleLabel(s.delivery.method)}</p>{s.delivery.method === "SHIPPING" && <><p>{s.delivery.recipient} · {s.delivery.phone}</p><p>{s.delivery.street} {s.delivery.exterior} {s.delivery.interior}, {s.delivery.neighborhood}</p><p>CP {s.delivery.postalCode}, {s.delivery.city}, {s.delivery.state}, {s.delivery.country}</p><p>{s.delivery.references}</p></>}<p>Paquetería: {s.delivery.carrier || "Pendiente"}</p><p>Guía: {s.delivery.tracking || "Pendiente"}</p><p>Entrega estimada: {s.delivery.estimatedDate || "Sin fecha"}</p><p className="whitespace-pre-wrap text-small">{s.delivery.notes}</p></Card></div>

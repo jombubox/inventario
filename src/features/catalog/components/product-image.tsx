@@ -15,7 +15,7 @@ export function ProductImage({ image, className, sizes, preload = false }: Produ
   }
 
   return (
-    <div className={cn("relative overflow-hidden bg-white", className)}>
+    <div className={cn("relative overflow-hidden bg-photo-surface", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- R2 supplies the fixed, pre-encoded srcset. */}
       <img
         src={image.catalog ?? image.url}
@@ -25,7 +25,7 @@ export function ProductImage({ image, className, sizes, preload = false }: Produ
         loading={preload ? "eager" : "lazy"}
         fetchPriority={preload ? "high" : undefined}
         decoding="async"
-        className="absolute inset-0 size-full object-contain p-5 transition-transform duration-300 group-hover:scale-[1.025]"
+        className="absolute inset-0 size-full object-contain p-3 transition-transform group-hover:scale-[1.025]"
       />
     </div>
   );
@@ -35,7 +35,7 @@ export function ProductImagePlaceholder({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "grid place-items-center overflow-hidden bg-[linear-gradient(145deg,var(--muted),var(--card))] text-muted-foreground",
+        "grid place-items-center overflow-hidden bg-photo-surface text-muted-foreground",
         className,
       )}
       aria-label="Producto sin imagen"

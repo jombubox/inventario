@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "fix/neon-compute-reliability": false,
-      "feat/r2-image-optimization": false
+      "feat/r2-image-optimization": false,
+      "feat/reference-frontend-redesign": false
     }
   }
 }

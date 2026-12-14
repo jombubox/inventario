@@ -2,121 +2,76 @@
 
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import {
   isTheme,
-  nextTheme,
   resolveTheme,
   THEME_CHANGE_EVENT,
+  THEME_MEDIA_QUERY,
   THEME_STORAGE_KEY,
-  type Theme,
+  themeColors,
+  type ThemePreference,
 } from "@/features/theme/theme";
 
-function readStoredTheme(): string | null {
-  try {
-    return window.localStorage.getItem(THEME_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function applyTheme(theme: Theme): void {
-  document.documentElement.dataset.theme = theme;
-  window.dispatchEvent(new CustomEvent<Theme>(THEME_CHANGE_EVENT, { detail: theme }));
-}
-
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme | null>(null);
+  const [preference, setPreference] = useState<ThemePreference>("system");
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const syncFromDocument = () => {
-      const documentTheme = document.documentElement.dataset.theme;
-      setTheme(resolveTheme(documentTheme, mediaQuery.matches));
-    };
-    const syncFromStorage = (event: StorageEvent) => {
-      if (event.key !== THEME_STORAGE_KEY) return;
-      const resolved = resolveTheme(event.newValue, mediaQuery.matches);
-      applyTheme(resolved);
-      setTheme(resolved);
-    };
-    const syncFromSystem = (event: MediaQueryListEvent) => {
-      if (isTheme(readStoredTheme())) return;
-      const resolved = event.matches ? "dark" : "light";
-      applyTheme(resolved);
-      setTheme(resolved);
-    };
-    const syncFromThemeChange = (event: Event) => {
-      const next = (event as CustomEvent<Theme>).detail;
-      if (isTheme(next)) setTheme(next);
-    };
+    const root = document.documentElement;
+    const media = window.matchMedia(THEME_MEDIA_QUERY);
 
-    syncFromDocument();
-    window.addEventListener("storage", syncFromStorage);
-    window.addEventListener(THEME_CHANGE_EVENT, syncFromThemeChange);
-    mediaQuery.addEventListener("change", syncFromSystem);
+    function sync() {
+      const stored = root.dataset.themePreference;
+      const next = isTheme(stored) ? stored : "system";
+      const theme = resolveTheme(next, media.matches);
+      root.dataset.theme = theme;
+      document.getElementById("app-theme-color")?.setAttribute("content", themeColors[theme]);
+      setPreference(next);
+    }
 
+    function syncStorage(event: StorageEvent) {
+      if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
+      root.dataset.themePreference = isTheme(event.newValue) ? event.newValue : "system";
+      sync();
+    }
+
+    sync();
+    media.addEventListener("change", sync);
+    window.addEventListener("storage", syncStorage);
+    window.addEventListener(THEME_CHANGE_EVENT, sync);
     return () => {
-      window.removeEventListener("storage", syncFromStorage);
-      window.removeEventListener(THEME_CHANGE_EVENT, syncFromThemeChange);
-      mediaQuery.removeEventListener("change", syncFromSystem);
+      media.removeEventListener("change", sync);
+      window.removeEventListener("storage", syncStorage);
+      window.removeEventListener(THEME_CHANGE_EVENT, sync);
     };
   }, []);
 
-  const dark = theme === "dark";
-  const label = theme
-    ? `Cambiar a modo ${dark ? "claro" : "oscuro"}`
-    : "Cambiar tema de color";
-
-  const toggleTheme = () => {
-    const current = resolveTheme(
-      document.documentElement.dataset.theme,
-      window.matchMedia("(prefers-color-scheme: dark)").matches,
-    );
-    const next = nextTheme(current);
-
+  function changePreference(value: string) {
+    const next = isTheme(value) ? value : "system";
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {}
-
-    applyTheme(next);
-    setTheme(next);
-  };
+    } catch {
+      // The preference still works for this visit when storage is unavailable.
+    }
+    document.documentElement.dataset.themePreference = next;
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+  }
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon"
-      className="theme-toggle relative overflow-hidden"
-      onClick={toggleTheme}
-      aria-label={label}
-      title={label}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        aria-hidden="true"
-        className="theme-toggle-sun absolute size-5"
+    <label className="theme-control relative inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-current/20 transition-colors hover:bg-current/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-current" title="Tema de color">
+      <Icon name="sun" className="theme-icon-light" />
+      <Icon name="moon" className="theme-icon-dark" />
+      <Icon name="monitor" className="theme-icon-system" />
+      <select
+        aria-label="Tema de color"
+        value={preference}
+        onChange={(event) => changePreference(event.target.value)}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
       >
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M12 2.5v2M12 19.5v2M4.5 12h-2M21.5 12h-2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" />
-      </svg>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="theme-toggle-moon absolute size-5"
-      >
-        <path d="M20.2 15.3A8.5 8.5 0 0 1 8.7 3.8 8.5 8.5 0 1 0 20.2 15.3Z" />
-      </svg>
-    </Button>
+        <option value="light">Claro</option>
+        <option value="dark">Oscuro</option>
+        <option value="system">Sistema</option>
+      </select>
+    </label>
   );
 }

@@ -1,9 +1,20 @@
 .viewport {
   --logo-gap: 1.5rem;
   overflow: hidden;
-  background: #fff;
-  border-block: 1px solid #e9edf4;
-  border-radius: 0.5rem;
+  background: var(--logo-surface);
+  border: 1px solid var(--logo-border);
+  border-radius: var(--surface-radius);
+}
+
+.shipping {
+  background: transparent;
+  border-color: transparent;
+}
+
+.shipping .logo {
+  background: var(--logo-surface);
+  border: 1px solid var(--logo-border);
+  border-radius: var(--surface-radius);
 }
 
 .track {
@@ -32,12 +43,34 @@
   padding-inline: 1rem;
 }
 
-.viewport[data-paused="true"] .track {
+.viewport[data-paused="true"] .shipping {
+  background: transparent;
+  border-color: transparent;
+}
+
+.shipping .logo {
+  background: var(--logo-surface);
+  border: 1px solid var(--logo-border);
+  border-radius: var(--surface-radius);
+}
+
+.track {
   animation-play-state: paused;
 }
 
 @media (hover: hover) {
-  .viewport:hover .track {
+  .viewport:hover .shipping {
+  background: transparent;
+  border-color: transparent;
+}
+
+.shipping .logo {
+  background: var(--logo-surface);
+  border: 1px solid var(--logo-border);
+  border-radius: var(--surface-radius);
+}
+
+.track {
     animation-play-state: paused;
   }
 }

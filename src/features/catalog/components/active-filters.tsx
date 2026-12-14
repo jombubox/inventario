@@ -62,10 +62,11 @@ export function ActiveFilters({ query, brands, componentTypes }: ActiveFiltersPr
           <Link
             key={key}
             href={href}
-            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-primary/20 bg-primary-soft px-3 text-small font-semibold text-primary-active hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            prefetch={false}
+            className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-primary/20 bg-selected px-3 text-small font-semibold text-primary-active hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={`Quitar filtro ${label}`}
           >
-            {label} <span aria-hidden="true">×</span>
+            <span className="min-w-0 wrap-anywhere">{label}</span> <span aria-hidden="true">×</span>
           </Link>
         );
       })}

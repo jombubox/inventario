@@ -24,9 +24,9 @@ export function AdminBreadcrumbs() {
   const segments = pathname.split("/").filter(Boolean).slice(1);
 
   return (
-    <nav
+    <nav data-admin-chrome
       aria-label="Migas de pan"
-      className="px-4 pt-5 text-small text-muted-foreground sm:px-7 lg:px-9"
+      className="px-4 pt-4 text-small text-muted-foreground sm:px-7 lg:px-8"
     >
       <ol className="flex flex-wrap items-center gap-2">
         <li>

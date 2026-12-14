@@ -33,15 +33,15 @@ test("quick add reuses an existing product, creates a product with multiple comp
   const emptyBoxCode = `E2E-EMPTY-${suffix}`;
   await login(page);
 
+  const mobile = testInfo.project.name.startsWith("mobile");
   const adminNav = page.getByRole("navigation", {
     name: testInfo.project.name.startsWith("mobile")
       ? "Navegación móvil de gestión"
       : "Navegación de gestión",
   });
-  if (!testInfo.project.name.startsWith("mobile")) {
-    await expect(adminNav.getByText("Espacio de trabajo", { exact: true })).toBeVisible();
-    await expect(adminNav.getByText("Otros", { exact: true })).toBeVisible();
-  }
+  if (mobile) await page.getByRole("button", { name: "Menú de gestión" }).click();
+  await expect(adminNav.getByText("Operación", { exact: true })).toBeVisible();
+  await expect(adminNav.getByText("Herramientas", { exact: true })).toBeVisible();
   await expect(adminNav.getByRole("link", { name: "Tablero principal", exact: true })).toHaveAttribute("aria-current", "page");
 
   await page.goto("/admin/ubicaciones");
@@ -50,7 +50,7 @@ test("quick add reuses an existing product, creates a product with multiple comp
   });
   await expect(activeWarehouse.getByText("Activa", { exact: true })).toBeVisible();
 
-  await adminNav.getByRole("button", { name: "Agregar producto" }).click();
+  await (mobile ? page.locator("[data-admin-quick-add]") : adminNav).getByRole("button", { name: "Agregar producto" }).click();
   let dialog = page.getByRole("dialog", { name: "Agregar producto al inventario" });
   await expect(dialog.getByLabel("Buscar producto")).toBeFocused();
   await expect(dialog.getByRole("button", { name: "Agregar producto nuevo", exact: true })).toBeVisible();
@@ -82,7 +82,7 @@ test("quick add reuses an existing product, creates a product with multiple comp
   const existingStock = page.locator("article").filter({ hasText: "EAY123456" });
   await expect(existingStock.filter({ hasText: bagLabel }).first()).toContainText("3");
 
-  await adminNav.getByRole("button", { name: "Agregar producto" }).click();
+  await (mobile ? page.locator("[data-admin-quick-add]") : adminNav).getByRole("button", { name: "Agregar producto" }).click();
   dialog = page.getByRole("dialog", { name: "Agregar producto al inventario" });
   await dialog.getByRole("button", { name: "Agregar producto nuevo", exact: true }).click();
   await goToQuickAddStep(dialog, 2);
@@ -183,7 +183,7 @@ test("quick add reuses an existing product, creates a product with multiple comp
   await page.reload();
   await expect(page.locator("article").filter({ hasText: newPartNumber })).toBeVisible();
 
-  await adminNav.getByRole("button", { name: "Agregar producto" }).click();
+  await (mobile ? page.locator("[data-admin-quick-add]") : adminNav).getByRole("button", { name: "Agregar producto" }).click();
   dialog = page.getByRole("dialog", { name: "Agregar producto al inventario" });
   await dialog.getByLabel("Buscar producto").fill(secondarySerialTwo);
   await expect(dialog.getByText(primarySerial, { exact: false })).toBeVisible();
@@ -250,12 +250,13 @@ test("quick add reuses an existing product, creates a product with multiple comp
 
 test("quick add is keyboard and mobile friendly", async ({ page }, testInfo) => {
   await login(page);
+  const mobile = testInfo.project.name.startsWith("mobile");
   const adminNav = page.getByRole("navigation", {
     name: testInfo.project.name.startsWith("mobile")
       ? "Navegación móvil de gestión"
       : "Navegación de gestión",
   });
-  const trigger = adminNav.getByRole("button", { name: "Agregar producto" });
+  const trigger = (mobile ? page.locator("[data-admin-quick-add]") : adminNav).getByRole("button", { name: "Agregar producto" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Agregar producto al inventario" });
   await expect(dialog.getByLabel("Buscar producto")).toBeFocused();

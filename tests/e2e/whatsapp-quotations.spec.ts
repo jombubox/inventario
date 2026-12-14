@@ -65,7 +65,7 @@ test("navigation, homepage and footer use generic contact; keyboard activation p
   expect(await linkMessage(navigation.getByRole("link", { name: /^WhatsApp/ }))).toBe(generic);
   await navigation.getByRole("link", { name: "Contáctanos", exact: true }).click();
   await expect(page).toHaveURL(/\/contacto$/);
-  if (mobile) await expect(page.locator("header details")).not.toHaveAttribute("open", "");
+  if (mobile) await expect(page.getByRole("dialog", { name: "Navegación" })).not.toBeVisible();
   await expect(page).toHaveTitle("Contáctanos | Jombubox");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/contacto$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contáctanos");
@@ -135,7 +135,7 @@ test("product/contact visuals fit all sizes and themes; sticky CTA yields to gal
       for (const theme of ["light", "dark"] as const) {
         await page.goto("/contacto");
         const current = await page.locator("html").getAttribute("data-theme");
-        if (current !== theme) await page.getByRole("button", { name: /Cambiar a modo/ }).click();
+        if (current !== theme) await page.getByRole("combobox", { name: "Tema de color" }).selectOption(theme);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         await page.screenshot({ path: testInfo.outputPath(`contact-${size.width}-${theme}.png`), fullPage: true, animations: "disabled", caret: "initial" });
         await page.goto(`/catalogo/${visualSlug}`);
@@ -152,7 +152,7 @@ test("product/contact visuals fit all sizes and themes; sticky CTA yields to gal
           expect(bounds.height).toBeLessThan(110);
           await page.getByLabel("Menú de navegación").click();
           await expect(bar).not.toBeVisible();
-          await page.getByLabel("Menú de navegación").click();
+          await page.getByRole("button", { name: "Cerrar navegación" }).click();
           await expect(bar).toBeVisible();
         } else { await expect(bar).not.toBeVisible(); }
         await page.screenshot({ path: testInfo.outputPath(`product-${size.width}-${theme}.png`), animations: "disabled", caret: "initial" });
@@ -161,7 +161,7 @@ test("product/contact visuals fit all sizes and themes; sticky CTA yields to gal
         await page.screenshot({ path: testInfo.outputPath(`product-action-${size.width}-${theme}.png`), animations: "disabled", caret: "initial" });
         const link = main.getByRole("link");
         const colors = await link.evaluate((element) => { const style = getComputedStyle(element); return { background: style.backgroundColor, color: style.color, height: element.getBoundingClientRect().height }; });
-        expect(colors).toEqual({ background: "rgb(45, 111, 234)", color: "rgb(255, 255, 255)", height: 48 });
+        expect(colors).toEqual({ background: "rgb(0, 118, 92)", color: "rgb(255, 255, 255)", height: 48 });
         const photo = page.getByRole("button", { name: "Ampliar fotos de Mainboard Samsung BN94-07820F" });
         await photo.click();
         const dialog = page.getByRole("dialog");
