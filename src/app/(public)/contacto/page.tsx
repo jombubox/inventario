@@ -27,8 +27,8 @@ export default function ContactPage() {
           </p>
         </div>
       </div>
-      <div className="public-container public-section grid items-start gap-6 md:grid-cols-2 lg:gap-10">
-        <section aria-labelledby="whatsapp-contact-title" className="rounded-surface border border-border bg-card p-5 shadow-surface sm:p-7">
+      <div className="public-container public-section grid grid-cols-1 items-start gap-6 md:grid-cols-2 lg:gap-10">
+        <section aria-labelledby="whatsapp-contact-title" className="min-w-0 rounded-surface border border-border bg-card p-5 shadow-surface sm:p-7">
           <span className="inline-flex rounded-control bg-success/10 p-3 text-success"><ChatIcon /></span>
           <h2 id="whatsapp-contact-title" className="mt-5 text-h2 text-navy">Atención por WhatsApp</h2>
           <p className="mt-3 max-w-lg text-body text-muted-foreground">Solicita cotizaciones, consulta disponibilidad y opciones de envío o pregunta por una pieza.</p>
@@ -36,7 +36,7 @@ export default function ContactPage() {
           <WhatsAppLink size="lg" className="mt-5 min-h-12 w-full whitespace-normal py-3 text-center sm:w-auto">Enviar mensaje por WhatsApp</WhatsAppLink>
           <p className="mt-3 text-small text-muted-foreground">Se abrirá un mensaje preparado. Puedes revisarlo antes de enviarlo.</p>
         </section>
-        <section className="rounded-surface border border-border bg-card p-5 sm:p-7">
+        <section className="min-w-0 rounded-surface border border-border bg-card p-5 sm:p-7">
           <h2 className="text-h3 text-navy">Ayúdanos a identificar tu refacción</h2>
           <ul className="mt-4 list-disc space-y-3 pl-5 text-body text-muted-foreground">
             <li>Comparte el número de parte o una fotografía legible de la pieza por WhatsApp.</li>

@@ -17,6 +17,7 @@ export function Brand({ admin = false, inverse = false, className }: BrandProps)
         data-inverse={inverse}
         width={5517}
         height={1184}
+        loading="eager"
         className={cn("brand-logo h-auto", admin ? "w-28 sm:w-36" : "w-32 sm:w-[9.375rem]")}
       />
     </span>

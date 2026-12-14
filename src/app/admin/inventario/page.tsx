@@ -121,6 +121,7 @@ export default async function InventoryPage({
             </Select>
             <Select
               name="unlocated"
+              aria-label="Estado de ubicación"
               defaultValue={query.unlocated ? "true" : ""}
             >
               <option value="">Con y sin ubicación</option>

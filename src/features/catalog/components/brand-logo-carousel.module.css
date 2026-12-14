@@ -11,12 +11,6 @@
   border-color: transparent;
 }
 
-.shipping .logo {
-  background: var(--logo-surface);
-  border: 1px solid var(--logo-border);
-  border-radius: var(--surface-radius);
-}
-
 .track {
   display: flex;
   width: max-content;
@@ -43,34 +37,18 @@
   padding-inline: 1rem;
 }
 
-.viewport[data-paused="true"] .shipping {
-  background: transparent;
-  border-color: transparent;
-}
-
 .shipping .logo {
   background: var(--logo-surface);
   border: 1px solid var(--logo-border);
   border-radius: var(--surface-radius);
 }
 
-.track {
+.viewport[data-paused="true"] .track {
   animation-play-state: paused;
 }
 
 @media (hover: hover) {
-  .viewport:hover .shipping {
-  background: transparent;
-  border-color: transparent;
-}
-
-.shipping .logo {
-  background: var(--logo-surface);
-  border: 1px solid var(--logo-border);
-  border-radius: var(--surface-radius);
-}
-
-.track {
+  .viewport:hover .track {
     animation-play-state: paused;
   }
 }

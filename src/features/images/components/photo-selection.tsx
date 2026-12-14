@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { ImagePreview } from "./image-preview";
 import { allowedImageMimeTypes, assertSafeImageDescription, imageSignatureHex, MAX_IMAGE_BYTES, MAX_PRODUCT_IMAGES } from "@/features/images/domain/image-policy";
@@ -76,9 +75,8 @@ export function PhotoSelection({ files, onChange, id, states = {}, locked = fals
   }
   return <section aria-label="Fotos del producto" className="space-y-3 text-left">
     {!locked ? <div>
-      <Label htmlFor={id}>Fotos del producto</Label>
-      <p className="mt-1 text-xs text-muted-foreground">JPEG, PNG o WebP; hasta 10 MiB por foto. {existingCount ? "Las fotos nuevas se agregan al final sin reemplazar las existentes." : "La primera será la principal."}</p>
-      <Button type="button" className="mt-2" disabled={validating} onClick={() => fileInput.current?.click()}>+ Agregar fotos</Button>
+      <p id={`${id}-help`} className="text-xs text-muted-foreground">JPEG, PNG o WebP; hasta 10 MiB por foto. {existingCount ? "Las fotos nuevas se agregan al final sin reemplazar las existentes." : "La primera será la principal."}</p>
+      <Button type="button" className="mt-2" disabled={validating} aria-describedby={`${id}-help`} onClick={() => fileInput.current?.click()}>+ Agregar fotos</Button>
       <input ref={fileInput} id={id} aria-label={id === "quick-product-photos" ? "+ Agregar fotos" : "Subir imágenes"} type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={validating}
         className="hidden"
         onChange={(event) => { const selected = Array.from(event.target.files ?? []); event.target.value = ""; void addFiles(selected); }} />

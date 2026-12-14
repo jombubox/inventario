@@ -17,7 +17,7 @@ export function PublicNavLinks() {
       key={href}
       href={href}
       aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}
-      className="inline-flex min-h-11 items-center rounded-control px-3 text-small font-semibold transition-colors hover:bg-current/10 focus-visible:outline-current aria-[current=page]:bg-current/15 aria-[current=page]:underline aria-[current=page]:underline-offset-4"
+      className="inline-flex min-h-11 items-center rounded-control px-3 text-small font-semibold transition-colors hover:bg-overlay/10 focus-visible:outline-current aria-[current=page]:bg-overlay/20 aria-[current=page]:underline aria-[current=page]:underline-offset-4"
     >
       {label}
     </Link>

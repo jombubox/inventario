@@ -44,7 +44,7 @@ export function BrandLogoCarousel({ id: anchor, title, description, logos, compa
                   const repeated = index >= logos.length;
                   return (
                     <li key={`${logo.src}-${index}`} aria-hidden={repeated || undefined} data-duplicate={repeated || undefined} className={styles.logo}>
-                      <Image src={logo.src} alt={duplicate || repeated ? "" : logo.name} width={logo.width} height={logo.height} unoptimized loading="lazy" className="h-auto max-h-10 w-auto max-w-full object-contain sm:max-h-12" />
+                      <Image src={logo.src} alt={duplicate || repeated ? "" : logo.name} width={logo.width} height={logo.height} unoptimized loading="eager" className="h-auto max-h-10 w-auto max-w-full object-contain sm:max-h-12" />
                     </li>
                   );
                 })}

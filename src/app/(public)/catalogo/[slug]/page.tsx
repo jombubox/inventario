@@ -134,21 +134,23 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <span className="line-clamp-1 text-foreground" aria-current="page">{product.title}</span>
         </nav>
 
-        <div className="grid gap-9 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.9fr)] lg:gap-12">
-          <ProductGallery images={product.images} title={product.title} />
-
-          <section className="min-w-0 rounded-surface border border-border bg-card p-4 shadow-surface sm:p-6">
+        <section aria-labelledby="product-title" className="grid items-start gap-x-8 gap-y-5 md:grid-cols-2 md:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-x-12">
+          <header className="min-w-0 md:col-start-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge>{product.componentType.name}</Badge>
               <AvailabilityBadge availability={product.availability} />
             </div>
-            <h1 className="mt-5 text-h1 wrap-anywhere text-navy">{product.title}</h1>
-            <p className="mt-3 text-body wrap-anywhere text-muted-foreground">
+            <h1 id="product-title" className="mt-3 text-h1 wrap-anywhere text-navy">{product.title}</h1>
+            <p className="mt-2 text-body wrap-anywhere text-muted-foreground">
               {product.brand.name}
               {product.partNumber ? ` · Número de parte ${product.partNumber}` : ""}
             </p>
-
-            <dl className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] gap-x-4 gap-y-3 rounded-surface bg-muted px-4 py-3.5">
+          </header>
+          <div className="min-w-0 md:col-start-1 md:row-span-2 md:row-start-1">
+            <ProductGallery images={product.images} title={product.title} />
+          </div>
+          <div className="min-w-0 rounded-surface border border-border bg-card p-4 shadow-surface sm:p-6 md:col-start-2">
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] gap-x-4 gap-y-3 rounded-surface bg-muted px-4 py-3.5">
               <div>
                 <dt className="text-label uppercase tracking-wide text-muted-foreground">SKU <span className="normal-case">Jombubox</span></dt>
                 <dd className="mt-1 break-all font-mono text-sm font-semibold text-navy">{product.sku}</dd>
@@ -180,8 +182,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 <p className="mt-2 text-small text-muted-foreground">Sin piezas disponibles en este momento.</p>
               )}
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
 
         <div className="mt-12 grid gap-8 border-t border-border pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.72fr)]">
           <section>

@@ -235,8 +235,9 @@
 .hero-artwork {
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 75% 36%, color-mix(in srgb, var(--hero-cyan) 72%, transparent), transparent 66%),
-    radial-gradient(ellipse at 43% 56%, color-mix(in srgb, var(--hero-blue) 80%, transparent), transparent 67%);
+    radial-gradient(ellipse 46% 46% at 65% 43%, var(--hero-cyan), transparent),
+    radial-gradient(ellipse 53% 49% at 45% 54%, var(--hero-blue), transparent);
+  mask-image: radial-gradient(ellipse at center, #000 48%, transparent 72%);
 }
 
 body:has(dialog[open]) .product-contact-bar { display: none; }

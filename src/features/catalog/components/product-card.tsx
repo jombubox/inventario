@@ -24,13 +24,11 @@ export function ProductCard({ product, headingLevel = 2, sizes = "(min-width: 11
         <p className="text-label text-muted-foreground">{product.componentType.name}</p>
         <AvailabilityBadge availability={product.availability} />
       </div>
-      <ProductImage image={product.primaryImage} className="aspect-[4/3] w-full rounded-control" sizes={sizes} />
+      <Link href={publicProductPath(product.slug)} aria-label={product.title} prefetch={false} className="block rounded-control after:absolute after:inset-0 after:rounded-surface">
+        <ProductImage image={product.primaryImage} className="aspect-[4/3] w-full rounded-control" sizes={sizes} />
+        <Heading className="mt-3 font-semibold leading-snug wrap-anywhere group-hover:text-link">{product.title}</Heading>
+      </Link>
       <div className="flex min-w-0 flex-1 flex-col">
-        <Heading className="mt-3 font-semibold leading-snug wrap-anywhere group-hover:text-link">
-          <Link href={publicProductPath(product.slug)} prefetch={false} className="rounded-sm after:absolute after:inset-0 after:rounded-surface">
-            {product.title}
-          </Link>
-        </Heading>
         <p className="mt-1.5 text-small wrap-anywhere text-muted-foreground">
           {product.brand.name}
           {product.partNumber ? <> · <span className="tabular-nums">{product.partNumber}</span></> : null}

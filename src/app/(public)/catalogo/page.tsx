@@ -67,7 +67,7 @@ function CatalogLoadingSkeleton() {
       <Skeleton className="mt-4 h-12 max-w-3xl" />
       <div className="mt-10 grid gap-8 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
         <Skeleton className="hidden h-[34rem] rounded-surface lg:block" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1120px]:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-[27rem] rounded-surface" />
           ))}
@@ -175,7 +175,7 @@ function CatalogResults({ query, catalog, brands, componentTypes }: Awaited<Retu
 
         <div className="mt-7 grid gap-8 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
           <aside className="hidden lg:block" aria-label="Filtros del catálogo">
-            <div className="rounded-surface border border-border bg-card p-4 shadow-surface min-[1100px]:p-5">
+            <div className="rounded-surface border border-border bg-card p-4 shadow-surface xl:p-5">
               <h2 className="text-h3 text-navy">Filtros</h2>
               <div className="mt-5">
                 <CatalogFilters
@@ -190,7 +190,7 @@ function CatalogResults({ query, catalog, brands, componentTypes }: Awaited<Retu
 
           <div className="min-w-0">
             {catalog.products.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1120px]:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {catalog.products.map((product) => (
                   <ProductCard key={product.slug} product={product} />
                 ))}

@@ -81,9 +81,9 @@ export default async function HomePage() {
                 sizes="(min-width: 960px) 432px, (min-width: 768px) 47vw, calc(100vw - 32px)"
                 width={960} height={964} alt="" fetchPriority="high" className="h-auto w-full max-w-[27rem]" />
             </div>
-            <span className="pointer-events-none absolute top-3 right-0 rounded-control bg-brand-navy px-3 py-2 text-xs font-semibold text-white shadow-raised sm:px-5 sm:py-3 sm:text-small md:top-8">
-              Busca por número de parte
-            </span>
+            <Link href="/contacto" className="absolute top-3 right-0 inline-flex min-h-10 items-center rounded-control bg-brand-navy px-3 py-2 text-xs font-semibold text-white shadow-raised hover:underline focus-visible:outline-offset-4 sm:px-5 sm:py-3 sm:text-small md:top-8">
+              Consultar opciones de envío
+            </Link>
             {catalog && catalog.total > 0 ? (
               <span className="pointer-events-none absolute bottom-0 left-0 rounded-control bg-brand-navy px-3 py-2 text-xs font-semibold text-white shadow-raised sm:px-5 sm:py-3 sm:text-small md:bottom-1 md:left-8">
                 {catalog.total.toLocaleString("es-MX")} {catalog.total === 1 ? "pieza publicada" : "piezas publicadas"}
