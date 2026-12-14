@@ -3,7 +3,6 @@ import { runInNewContext } from "node:vm";
 
 import {
   isTheme,
-  nextTheme,
   resolveTheme,
   themeInitializationScript,
 } from "@/features/theme/theme";
@@ -18,9 +17,12 @@ function runInitializationScript({
   storageAvailable?: boolean;
 }) {
   const root = { dataset: {} as Record<string, string> };
+  let themeColor = "";
 
   runInNewContext(themeInitializationScript, {
-    document: { documentElement: root },
+    document: { documentElement: root, getElementById: () => ({
+      setAttribute: (_name: string, value: string) => { themeColor = value; },
+    }) },
     window: {
       localStorage: {
         getItem: () => {
@@ -32,7 +34,7 @@ function runInitializationScript({
     },
   });
 
-  return root.dataset.theme;
+  return { ...root.dataset, themeColor };
 }
 
 describe("theme preferences", () => {
@@ -47,28 +49,25 @@ describe("theme preferences", () => {
     expect(resolveTheme("unknown", true)).toBe("dark");
   });
 
-  it("recognizes supported themes and toggles between them", () => {
+  it("distinguishes explicit themes from the system preference", () => {
     expect(isTheme("light")).toBe(true);
     expect(isTheme("dark")).toBe(true);
     expect(isTheme("system")).toBe(false);
-    expect(nextTheme("light")).toBe("dark");
-    expect(nextTheme("dark")).toBe("light");
+    expect(resolveTheme("system", false)).toBe("light");
+    expect(resolveTheme("system", true)).toBe("dark");
   });
 
   it("initializes the document before hydration from storage or the system", () => {
-    expect(runInitializationScript({ storedTheme: "light", prefersDark: true })).toBe(
-      "light",
-    );
-    expect(runInitializationScript({ storedTheme: "dark", prefersDark: false })).toBe(
-      "dark",
-    );
-    expect(runInitializationScript({ storedTheme: null, prefersDark: true })).toBe("dark");
+    expect(runInitializationScript({ storedTheme: "light", prefersDark: true })).toEqual({ theme: "light", themePreference: "light", themeColor: "#112a58" });
+    expect(runInitializationScript({ storedTheme: "dark", prefersDark: false })).toEqual({ theme: "dark", themePreference: "dark", themeColor: "#0e1728" });
+    expect(runInitializationScript({ storedTheme: null, prefersDark: true })).toMatchObject({ theme: "dark", themePreference: "system" });
+    expect(runInitializationScript({ storedTheme: "system", prefersDark: false })).toMatchObject({ theme: "light", themePreference: "system" });
     expect(
       runInitializationScript({
         storedTheme: null,
         prefersDark: false,
         storageAvailable: false,
       }),
-    ).toBe("light");
+    ).toMatchObject({ theme: "light", themePreference: "system" });
   });
 });

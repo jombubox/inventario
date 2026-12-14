@@ -42,17 +42,16 @@ async function RelatedProductsSection({ product }: { product: PublicProductDetai
 
   return (
     <section className="mt-14 border-t border-border pt-10">
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-label uppercase tracking-[0.14em] text-primary">Misma familia técnica</p>
-          <h2 className="mt-2 text-h2 text-navy">Productos relacionados</h2>
+          <h2 className="text-h2 text-navy">Productos relacionados</h2>
         </div>
         <Link href="/catalogo" className={buttonStyles({ variant: "outline", size: "sm" })}>
           Ver catálogo
         </Link>
       </div>
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {related.map((item) => <ProductCard key={item.slug} product={item} />)}
+        {related.map((item) => <ProductCard key={item.slug} product={item} headingLevel={3} />)}
       </div>
     </section>
   );
@@ -61,7 +60,7 @@ async function RelatedProductsSection({ product }: { product: PublicProductDetai
 function RelatedProductsSkeleton() {
   return (
     <section className="mt-14 border-t border-border pt-10" aria-label="Cargando productos relacionados">
-      <Skeleton className="h-9 w-64" />
+      <Skeleton className="h-9 w-64 max-w-full" />
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} className="h-[27rem] rounded-2xl" />
@@ -126,7 +125,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }} />
 
-      <div className="mx-auto w-full max-w-7xl px-5 pt-8 pb-28 sm:px-8 md:pb-8 lg:px-10 lg:py-12">
+      <div className="public-container pt-7 pb-28 md:pb-10 lg:pt-9">
         <nav aria-label="Migas de pan" className="mb-7 flex flex-wrap items-center gap-2 text-small text-muted-foreground">
           <Link href="/" className="hover:text-foreground hover:underline">Inicio</Link>
           <span aria-hidden="true">/</span>
@@ -135,28 +134,30 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <span className="line-clamp-1 text-foreground" aria-current="page">{product.title}</span>
         </nav>
 
-        <div className="grid gap-9 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.9fr)] lg:gap-12">
-          <ProductGallery images={product.images} title={product.title} />
-
-          <section className="min-w-0">
+        <section aria-labelledby="product-title" className="grid items-start gap-x-8 gap-y-5 md:grid-cols-2 md:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-x-12">
+          <header className="min-w-0 md:col-start-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge>{product.componentType.name}</Badge>
               <AvailabilityBadge availability={product.availability} />
             </div>
-            <h1 className="mt-5 text-h1 break-words text-navy">{product.title}</h1>
-            <p className="mt-4 text-body text-muted-foreground">
+            <h1 id="product-title" className="mt-3 text-h1 wrap-anywhere text-navy">{product.title}</h1>
+            <p className="mt-2 text-body wrap-anywhere text-muted-foreground">
               {product.brand.name}
               {product.partNumber ? ` · Número de parte ${product.partNumber}` : ""}
             </p>
-
-            <dl className="mt-7 grid grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-5">
+          </header>
+          <div className="min-w-0 md:col-start-1 md:row-span-2 md:row-start-1">
+            <ProductGallery images={product.images} title={product.title} />
+          </div>
+          <div className="min-w-0 rounded-surface border border-border bg-card p-4 shadow-surface sm:p-6 md:col-start-2">
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] gap-x-4 gap-y-3 rounded-surface bg-muted px-4 py-3.5">
               <div>
                 <dt className="text-label uppercase tracking-wide text-muted-foreground">SKU <span className="normal-case">Jombubox</span></dt>
                 <dd className="mt-1 break-all font-mono text-sm font-semibold text-navy">{product.sku}</dd>
               </div>
               <div>
                 <dt className="text-label uppercase tracking-wide text-muted-foreground">Precio</dt>
-                <dd className="mt-1 text-lg font-semibold text-navy">
+                <dd className="mt-1 text-lg font-bold text-navy tabular-nums">
                   {formatPublicPrice(product.salePrice, product.currency)}
                 </dd>
               </div>
@@ -168,7 +169,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </dl>
 
             <ProductQuotation href={buildWhatsAppUrl(buildProductQuotationMessage(product))} label={productQuotationLabel(product)} title={product.title} />
-            <p className="mt-2 text-small text-muted-foreground">Existencias sujetas a confirmación por WhatsApp.</p>
 
             <div className="mt-6">
               <h2 className="text-label uppercase tracking-wide text-muted-foreground">Condiciones disponibles</h2>
@@ -182,25 +182,25 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 <p className="mt-2 text-small text-muted-foreground">Sin piezas disponibles en este momento.</p>
               )}
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
 
         <div className="mt-12 grid gap-8 border-t border-border pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.72fr)]">
           <section>
             <h2 className="text-h2 text-navy">Descripción</h2>
-            <p className="mt-4 whitespace-pre-wrap text-body text-muted-foreground">
+            <p className="mt-4 whitespace-pre-wrap text-body wrap-anywhere text-muted-foreground">
               {product.description?.trim() || "No hay una descripción pública adicional para este producto."}
             </p>
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <section className="rounded-surface border border-border bg-card p-5 shadow-surface sm:p-6">
             <h2 className="text-h3 text-navy">Compatibilidad declarada</h2>
             {product.compatibilities.length > 0 ? (
               <ul className="mt-4 divide-y divide-border">
                 {product.compatibilities.map((compatibility) => (
                   <li key={`${compatibility.brand}-${compatibility.model}`} className="py-3 first:pt-0 last:pb-0">
                     <p className="font-semibold text-foreground">{compatibility.brand}</p>
-                    <p className="mt-1 text-small text-muted-foreground">{compatibility.model}</p>
+                    <p className="mt-1 text-small wrap-anywhere text-muted-foreground">{compatibility.model}</p>
                   </li>
                 ))}
               </ul>
@@ -214,7 +214,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
 
         <Suspense fallback={<RelatedProductsSkeleton />}>
-            <RelatedProductsSection product={product} />
+          <RelatedProductsSection product={product} />
         </Suspense>
       </div>
     </>

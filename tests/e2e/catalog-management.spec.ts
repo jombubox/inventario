@@ -24,6 +24,8 @@ test("catalog management is clear, safe and reachable on desktop and mobile", as
   const renamedType = `${typeName} editado`;
 
   await login(page);
+  const mobileMenu = page.getByRole("button", { name: "Menú de gestión" });
+  if (suffix === "MOB") await mobileMenu.click();
   const navigation = page.getByRole("navigation", { name: navigationName });
   await expect(page.getByRole("heading", { name: "Panel de control" })).toBeVisible();
   await expect(page.getByText("Dashboard", { exact: true })).toHaveCount(0);
@@ -57,6 +59,7 @@ test("catalog management is clear, safe and reachable on desktop and mobile", as
   await expect(page.getByRole('row').filter({ hasText: renamedBrand })).toHaveCount(0);
   await page.goto('/admin/marcas?q='+encodeURIComponent(renamedBrand));
   await expect(page.getByRole('heading', { name: renamedBrand, exact: true })).toBeVisible();
+  if (suffix === "MOB") await mobileMenu.click();
   await navigation.getByRole("link", { name: "Tipos de pieza", exact: true }).click();
   await page.getByLabel("Nombre del nuevo tipo de pieza").fill(typeName);
   await page.getByRole("button", { name: "Crear tipo de pieza" }).click();

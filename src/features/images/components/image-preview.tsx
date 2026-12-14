@@ -25,7 +25,7 @@ export function PreviewPhoto({ image, sizes, className = "", preload = false }: 
 function OriginalPhoto({ image, label }: { image: PreviewImage; label: string }) {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   return <div className="relative">
-    <CursorZoom className="h-[min(55dvh,32rem)] rounded-md bg-white" label={label}>
+    <CursorZoom className="h-[min(55dvh,32rem)] rounded-md bg-photo-surface" label={label}>
       <Image src={image.url} alt={image.alt} fill unoptimized sizes="100vw" className="object-contain p-2"
         onLoad={() => setState("ready")} onError={() => setState("error")} />
     </CursorZoom>
@@ -59,7 +59,7 @@ export function ImagePreview({ images, initialIndex = 0, title }: {
       <Button type="button" variant="outline" size="sm" disabled={images.length < 2} onClick={() => move(1)}>Siguiente</Button>
     </div>
     {images.length > 1 ? <div className="mt-3 grid grid-cols-5 gap-2" aria-label="Fotos del producto">{images.map((entry, position) =>
-      <button key={`${entry.url}-${position}`} type="button" aria-label={`Ver imagen ${position + 1}`} aria-pressed={position === selectedIndex} onClick={() => setIndex(position)} className="relative aspect-square overflow-hidden rounded-md border border-border bg-white aria-pressed:border-primary focus-visible:ring-2 focus-visible:ring-ring">
+      <button key={`${entry.url}-${position}`} type="button" aria-label={`Ver imagen ${position + 1}`} aria-pressed={position === selectedIndex} onClick={() => setIndex(position)} className="relative aspect-square overflow-hidden rounded-md border border-border bg-photo-surface aria-pressed:border-primary focus-visible:ring-2 focus-visible:ring-ring">
         <PreviewPhoto image={{ url: entry.url, thumbnail: entry.thumbnail, alt: "" }} sizes="120px" className="p-1" />
       </button>)}</div> : null}
   </div>;

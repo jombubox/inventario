@@ -256,7 +256,7 @@ test("theme tokens, persistence, admin surfaces and mobile layout match the pale
     await page.setViewportSize(size);
     for (const theme of ["light", "dark"] as const) {
       await page.goto("/admin");
-      if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("button", { name: theme === "dark" ? "Cambiar a modo oscuro" : "Cambiar a modo claro" }).click();
+      if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("combobox", { name: "Tema de color" }).selectOption(theme);
       for (const path of ["", "/productos", "/inventario", "/marcas", "/tipos-de-pieza", "/ubicaciones"]) {
         await page.goto(`/admin${path}`);
         const headings: Record<string, string> = { "": "Panel de control", "/productos": "Productos", "/inventario": "Inventario", "/marcas": "Marcas", "/tipos-de-pieza": "Tipos de pieza", "/ubicaciones": "Ubicaciones" };
@@ -276,8 +276,8 @@ test("theme tokens, persistence, admin surfaces and mobile layout match the pale
           };
           return { background: hex("--background"), card: hex("--card"), primary: hex("--primary"), actual: getComputedStyle(document.body).backgroundColor };
         });
-        expect(colors).toEqual({ background: theme === "light" ? "#F1F3F4" : "#0D0F11", card: theme === "light" ? "#FFFFFF" : "#191D23", primary: "#2F73F2", actual: theme === "light" ? "rgb(241, 243, 244)" : "rgb(13, 15, 17)" });
-        await expect(page.locator(".bg-card").first()).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(25, 29, 35)");
+        expect(colors).toEqual({ background: theme === "light" ? "#F8FAFC" : "#0E1728", card: theme === "light" ? "#FFFFFF" : "#152239", primary: "#2F73F2", actual: theme === "light" ? "rgb(248, 250, 252)" : "rgb(14, 23, 40)" });
+        await expect(page.locator(".bg-card").first()).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(21, 34, 57)");
         const primary = page.locator('[data-quick-add-trigger]').filter({ visible: true }).first();
         await expect(primary).toHaveCSS("background-color", "rgb(45, 111, 234)");
         await expect(primary).toHaveCSS("color", "rgb(255, 255, 255)");
@@ -298,7 +298,7 @@ test("theme tokens, persistence, admin surfaces and mobile layout match the pale
       await goToQuickAddStep(dialog, 2);
       await dialog.getByLabel("Número de parte", { exact: true }).fill("VISUAL-ONLY");
       await goToQuickAddStep(dialog, 2);
-      await expect(dialog.getByLabel("Número de parte", { exact: true })).toHaveCSS("background-color", theme === "light" ? "rgb(248, 250, 251)" : "rgb(17, 21, 26)");
+      await expect(dialog.getByLabel("Número de parte", { exact: true })).toHaveCSS("background-color", theme === "light" ? "rgb(255, 255, 255)" : "rgb(17, 29, 49)");
       await goToQuickAddStep(dialog, 4);
       await dialog.getByLabel(/Agregar fotos/).setInputFiles([{ name: "first.png", mimeType: "image/png", buffer: testImage() }, { name: "second.png", mimeType: "image/png", buffer: testImage() }]);
       await expect(dialog.locator('[data-photo-state="selected"]')).toHaveCount(2);

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { Google_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { themeInitializationScript } from "@/features/theme/theme";
+import { themeColors, themeInitializationScript } from "@/features/theme/theme";
 import { getSiteUrl } from "@/lib/site-url";
 
 import "./globals.css";
 
-const googleSans = Google_Sans({
-  variable: "--font-google-sans",
+const inter = Inter({
+  variable: "--font-inter",
   weight: "variable",
   subsets: ["latin"],
   display: "swap",
@@ -45,11 +45,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html
       lang="es"
-      className={googleSans.variable}
-      data-scroll-behavior="smooth"
+      className={inter.variable}
       suppressHydrationWarning
     >
       <head>
+        <meta id="app-theme-color" name="theme-color" content={themeColors.light} />
         <script dangerouslySetInnerHTML={{ __html: themeInitializationScript }} />
       </head>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">

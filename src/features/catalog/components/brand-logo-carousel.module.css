@@ -1,9 +1,14 @@
 .viewport {
   --logo-gap: 1.5rem;
   overflow: hidden;
-  background: #fff;
-  border-block: 1px solid #e9edf4;
-  border-radius: 0.5rem;
+  background: var(--logo-surface);
+  border: 1px solid var(--logo-border);
+  border-radius: var(--surface-radius);
+}
+
+.shipping {
+  background: transparent;
+  border-color: transparent;
 }
 
 .track {
@@ -30,6 +35,12 @@
   width: 9rem;
   height: 5.5rem;
   padding-inline: 1rem;
+}
+
+.shipping .logo {
+  background: var(--logo-surface);
+  border: 1px solid var(--logo-border);
+  border-radius: var(--surface-radius);
 }
 
 .viewport[data-paused="true"] .track {

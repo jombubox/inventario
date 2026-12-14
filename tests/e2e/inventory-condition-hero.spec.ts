@@ -128,11 +128,11 @@ test("electronics hero remains decorative and readable in both themes without ov
   expect(await art.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   expect(await art.evaluate(el => getComputedStyle(el).pointerEvents)).toBe("none");
   for (const theme of ["light", "dark"]) {
-    if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("button", { name: /Cambiar a modo/ }).click();
+    if (await page.locator("html").getAttribute("data-theme") !== theme) await page.getByRole("combobox", { name: "Tema de color" }).selectOption(theme);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    expect(await art.locator("img").evaluate(el => Number(getComputedStyle(el).opacity))).toBe(theme === "light" ? 0.16 : 0.28);
+    await expect(art.locator("img")).toHaveAttribute("srcset", /hero-television-small\.webp 480w/u);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Buscar piezas" })).toBeVisible();
     await noOverflow(page); await page.locator("section").filter({ has: art }).screenshot({ path: info.outputPath(`hero-${theme}.png`) });

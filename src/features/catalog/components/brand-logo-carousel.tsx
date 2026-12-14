@@ -3,10 +3,12 @@
 import { useId, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import type { BrandLogo } from "@/features/catalog/domain/brand-logos";
+import Link from "next/link";
+import { buttonStyles } from "@/components/ui/button";
 import styles from "./brand-logo-carousel.module.css";
 
-export function BrandLogoCarousel({ title, description, logos, compact = false }: {
-  title: string; description: string; logos: readonly BrandLogo[]; compact?: boolean;
+export function BrandLogoCarousel({ id: anchor, title, description, logos, compact = false }: {
+  id?: string; title: string; description: string; logos: readonly BrandLogo[]; compact?: boolean;
 }) {
   const id = useId();
   const [paused, setPaused] = useState(false);
@@ -17,11 +19,11 @@ export function BrandLogoCarousel({ title, description, logos, compact = false }
   if (!logos.length) return null;
 
   return (
-    <section aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} className={`min-w-0 px-5 sm:px-8 lg:px-10 ${compact ? "py-6 sm:py-8" : "py-8 sm:py-10"}`}>
-      <div className="mx-auto min-w-0 max-w-7xl">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+    <section id={anchor} aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} className={`min-w-0 scroll-mt-28 border-y border-border bg-card ${compact ? "py-8 sm:py-10" : "public-section"}`}>
+      <div className="public-container min-w-0">
+        <div className={compact ? "flex flex-wrap items-center justify-between gap-x-4 gap-y-1" : "mx-auto flex max-w-2xl flex-col items-center gap-2 text-center"}>
           <div>
-            <h2 id={`${id}-title`} className="text-h3 text-navy">{title}</h2>
+            <h2 id={`${id}-title`} className={compact ? "text-h2" : "text-h1"}>{title}</h2>
             <p id={`${id}-description`} className="mt-2 text-small text-muted-foreground">{description}</p>
           </div>
           <button
@@ -34,7 +36,7 @@ export function BrandLogoCarousel({ title, description, logos, compact = false }
             <span className="sr-only"> · {title}</span>
           </button>
         </div>
-        <div id={`${id}-logos`} className={`${styles.viewport} mt-5`} data-paused={paused}>
+        <div id={`${id}-logos`} className={`${styles.viewport} ${compact ? "" : styles.shipping} mt-5`} data-paused={paused}>
           <div className={styles.track} style={{ "--marquee-duration": `${trackLogos.length * 10}s` } as CSSProperties}>
             {[false, true].map((duplicate) => (
               <ul key={String(duplicate)} aria-hidden={duplicate || undefined} aria-label={duplicate ? undefined : `Logotipos · ${title}`} className={`${styles.group} ${duplicate ? styles.duplicate : ""}`}>
@@ -50,6 +52,7 @@ export function BrandLogoCarousel({ title, description, logos, compact = false }
             ))}
           </div>
         </div>
+        {!compact ? <div className="mt-7 text-center"><Link href="/catalogo" className={buttonStyles()}>Explorar nuestro catálogo</Link></div> : null}
       </div>
     </section>
   );

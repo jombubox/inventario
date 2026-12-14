@@ -7,7 +7,7 @@ export default function PublicLayout({ children }: Readonly<{ children: ReactNod
   return (
     <div className="flex min-h-dvh flex-col">
       <PublicHeader />
-      <main className="flex-1">{children}</main>
+      <main id="contenido" tabIndex={-1} className="public-main flex-1">{children}</main>
       <PublicFooter />
     </div>
   );

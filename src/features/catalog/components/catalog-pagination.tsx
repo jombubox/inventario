@@ -22,9 +22,9 @@ export function CatalogPagination({
   const current = Math.min(query.page, pageCount);
 
   return (
-    <nav className="mt-10 flex items-center justify-between gap-4 border-t border-border pt-6" aria-label="Paginación del catálogo">
+    <nav className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-6" aria-label="Paginación del catálogo">
       {current > 1 ? (
-        <Link href={pageHref(query, current - 1)} className={buttonStyles({ variant: "outline" })}>
+        <Link prefetch={false} href={pageHref(query, current - 1)} className={buttonStyles({ variant: "outline", size: "sm" })}>
           ← Anterior
         </Link>
       ) : (
@@ -34,7 +34,7 @@ export function CatalogPagination({
         Página {current} de {pageCount}
       </p>
       {current < pageCount ? (
-        <Link href={pageHref(query, current + 1)} className={buttonStyles({ variant: "outline" })}>
+        <Link prefetch={false} href={pageHref(query, current + 1)} className={buttonStyles({ variant: "outline", size: "sm" })}>
           Siguiente →
         </Link>
       ) : (

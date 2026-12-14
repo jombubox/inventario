@@ -1,31 +1,24 @@
-"use client";
-
-import Link from "next/link";
-
+import { PublicNavLinks } from "@/components/layout/public-nav-links";
+import { Drawer } from "@/components/ui/drawer";
+import { Icon } from "@/components/ui/icon";
 import { WhatsAppLink } from "@/components/ui/whatsapp-link";
 
 export function PublicMobileMenu() {
-  function closeMenu(event: React.MouseEvent<HTMLElement>) {
-    if ((event.target as HTMLElement).closest("a")) {
-      event.currentTarget.closest("details")?.removeAttribute("open");
-    }
-  }
-
   return (
-    <details className="group md:hidden" onKeyDown={(event) => {
-      if (event.key === "Escape") {
-        event.currentTarget.removeAttribute("open");
-        event.currentTarget.querySelector("summary")?.focus();
-      }
-    }}>
-      <summary className="flex size-11 cursor-pointer list-none items-center justify-center rounded-xl hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden" aria-label="Menú de navegación">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-      </summary>
-      <nav aria-label="Navegación móvil" onClick={closeMenu} className="absolute inset-x-0 top-full grid max-h-[calc(100dvh-4.5rem)] gap-2 overflow-y-auto border-b border-border bg-card p-5 shadow-lg">
-        <Link href="/catalogo" className="rounded-xl p-3 font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Catálogo</Link>
-        <Link href="/contacto" className="rounded-xl p-3 font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Contáctanos</Link>
-        <WhatsAppLink className="w-full">WhatsApp</WhatsAppLink>
-      </nav>
-    </details>
+    <div className="lg:hidden">
+      <Drawer
+        title="Navegación"
+        triggerLabel="Menú de navegación"
+        triggerVariant="ghost"
+        triggerClassName="border border-current/20 text-header-foreground hover:bg-current/10 focus-visible:ring-header-foreground focus-visible:ring-offset-header"
+        trigger={<Icon name="menu" />}
+        closeOnLink
+      >
+        <nav aria-label="Navegación móvil" className="grid gap-2">
+          <PublicNavLinks />
+          <WhatsAppLink className="mt-3 w-full">WhatsApp</WhatsAppLink>
+        </nav>
+      </Drawer>
+    </div>
   );
 }

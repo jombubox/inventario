@@ -39,7 +39,7 @@ function ProductReviewModal({ selection, onClose }: { selection: Selection; onCl
       <p className="text-small">{review ? review.availableStock > 0 ? `Disponible en inventario · ${review.availableStock} piezas` : "Sin existencias" : error ? "No fue posible consultar las existencias." : "Consultando existencias…"}</p>
       <Link href={`/admin/inventario?productId=${product.id}`} className={buttonStyles()}>Buscar en inventario</Link>
     </div> : null}
-    {kind === "details" && product.primaryImage ? <div className="relative mb-4 h-40 overflow-hidden rounded-md bg-white"><PreviewPhoto image={{ url: product.primaryImage, alt: product.title }} sizes="320px" /></div> : null}
+    {kind === "details" && product.primaryImage ? <div className="relative mb-4 h-40 overflow-hidden rounded-md bg-photo-surface"><PreviewPhoto image={{ url: product.primaryImage, alt: product.title }} sizes="320px" /></div> : null}
     {kind === "details" ? <>
       <dl className="grid gap-4 text-small sm:grid-cols-2">
         <div><dt className="text-muted-foreground">Creado</dt><dd>{formatDateTime(product.createdAt)}</dd></div>
@@ -75,7 +75,7 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
           <th className={secondary}>Existencias</th><th className="px-3 py-3 font-medium">Estado</th><th className="px-3 py-3 font-medium">Acciones</th>
         </tr></thead>
         <tbody className="divide-y divide-border">{products.map((product) => <tr key={product.id} className="hover:bg-muted/35">
-          <td className="px-3 py-3">{product.primaryImage ? <button type="button" aria-label={`Ver fotos de ${product.title}`} onClick={() => setSelection({ product, kind: "images" })} className="relative block size-12 overflow-hidden rounded-md border border-border bg-white focus-visible:ring-2 focus-visible:ring-ring"><PreviewPhoto image={{ url: product.primaryImage, alt: product.title }} sizes="48px" className="p-1" /></button> : <ProductImagePlaceholder className="size-12 rounded-md [&_svg]:size-8" />}</td>
+          <td className="px-3 py-3">{product.primaryImage ? <button type="button" aria-label={`Ver fotos de ${product.title}`} onClick={() => setSelection({ product, kind: "images" })} className="relative block size-12 overflow-hidden rounded-md border border-border bg-photo-surface focus-visible:ring-2 focus-visible:ring-ring"><PreviewPhoto image={{ url: product.primaryImage, alt: product.title }} sizes="48px" className="p-1" /></button> : <ProductImagePlaceholder className="size-12 rounded-md [&_svg]:size-8" />}</td>
           <td className="max-w-64 break-words px-3 py-3 font-semibold text-navy">{product.title}<button type="button" onClick={() => setSelection({ product, kind: "models" })} className={`${actionClass} mt-1 block text-left text-xs xl:hidden`}>Ver compatibilidad ({product.compatibilityCount})</button></td>
           <td className={`${secondary} font-mono text-xs`}>{product.sku}</td><td className={secondary}>{product.brand}</td>
           <td className={secondary}>{product.componentType}<p className="text-muted-foreground">{product.partNumber ?? "Sin número"}</p></td>

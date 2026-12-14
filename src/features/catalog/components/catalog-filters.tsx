@@ -133,11 +133,11 @@ export function CatalogFilters({ query, brands, componentTypes, idPrefix }: Cata
         </div>
       </fieldset>
 
-      <div className="grid grid-cols-2 gap-3 pt-2">
-        <Link href="/catalogo" className={buttonStyles({ variant: "outline" })}>
+      <div className="grid grid-cols-2 gap-2 pt-2">
+        <Link href="/catalogo" className={buttonStyles({ variant: "outline", className: "min-w-0 px-2" })}>
           Limpiar
         </Link>
-        <button type="submit" className={buttonStyles()}>
+        <button type="submit" className={buttonStyles({ className: "min-w-0 px-2" })}>
           Aplicar
         </button>
       </div>

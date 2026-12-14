@@ -1,0 +1,74 @@
+[
+  {
+    "name": "home",
+    "path": "/",
+    "selects": 0,
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+  },
+  {
+    "name": "home-repeat",
+    "path": "/",
+    "selects": 0,
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+  },
+  {
+    "name": "catalog",
+    "path": "/catalogo",
+    "selects": 0,
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+  },
+  {
+    "name": "catalog-repeat",
+    "path": "/catalogo",
+    "selects": 0,
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+  },
+  {
+    "name": "detail",
+    "path": "/catalogo/mainboard-bn94-07820f-samsung-un55nu7100",
+    "selects": 0,
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+  },
+  {
+    "name": "detail-repeat",
+    "path": "/catalogo/mainboard-bn94-07820f-samsung-un55nu7100",
+    "selects": 0,
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+  },
+  {
+    "name": "search",
+    "path": "/catalogo?q=BN94",
+    "selects": 1,
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+  },
+  {
+    "name": "contact",
+    "path": "/contacto",
+    "selects": 0,
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cacheControl": "s-maxage=31536000"
+  },
+  {
+    "name": "image",
+    "path": "/api/photos/v1/eyJrZXkiOiJwcm9kdWN0cy9TQU0tTUItQk45NDA3ODIwRi81NjAxYzRlMS1kYmZkLTQ1MTQtYTcyOC1kYjFiMjQwYTg0MTcuanBnIiwicHJvZHVjdElkIjoiYjFkM2VlNjYtOGRjOS00MTk5LTljNDItMGQ3ZWQwZDNlMTk3IiwicHVibGljYXRpb24iOjE3OTcyMTE0NjY5NDd9.tbtxhEMBAkDgY9B1g_qsiyGpLDa6JjYdZe1C_YFSsgE/detail\\\\\\",
+    "selects": 0,
+    "status": 200,
+    "contentType": "image/webp",
+    "cacheControl": "private, no-cache, must-revalidate"
+  }
+]

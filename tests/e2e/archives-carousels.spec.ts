@@ -146,6 +146,7 @@ test("products archive and restore through the centralized page without republis
   expect(await (await page.request.get("/sitemap.xml")).text()).not.toContain(publicPath);
   await page.goto(`/admin/productos?q=${sku}`);
   await expect(page.getByRole("row").filter({ hasText: sku })).toHaveCount(0);
+  if (testInfo.project.name.startsWith("mobile")) await page.getByRole("button", { name: "Menú de gestión" }).click();
   const nav = page.getByRole("navigation", { name: testInfo.project.name.startsWith("mobile") ? "Navegación móvil de gestión" : "Navegación de gestión", exact: true });
   await nav.getByRole("link", { name: "Archivados", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Archivados", exact: true })).toBeVisible();
@@ -160,7 +161,7 @@ test("products archive and restore through the centralized page without republis
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   for (const theme of ["light", "dark"]) {
     if (await page.locator("html").getAttribute("data-theme") !== theme) {
-      await page.getByRole("button", { name: /Cambiar a modo/u }).click();
+      await page.getByRole("combobox", { name: "Tema de color" }).selectOption(theme);
     }
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await page.screenshot({ animations: "disabled", caret: "initial", path: testInfo.outputPath(`archives-${theme}.png`), fullPage: true });

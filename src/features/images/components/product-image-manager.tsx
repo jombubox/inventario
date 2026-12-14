@@ -109,7 +109,7 @@ export function ProductImageManager({
         {ordered.length === 0 ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-small text-muted-foreground">Este producto todavía no tiene imágenes.</p> : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {ordered.map((image, index) => <article key={image.id} data-image-id={image.id} className="min-w-0 overflow-hidden rounded-xl border border-border bg-background">
-              <button type="button" className="relative block aspect-[4/3] w-full bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" aria-label={`Ver foto ${index + 1}`} disabled={!image.url} onClick={() => setPreview(image.id)}>
+              <button type="button" className="relative block aspect-[4/3] w-full bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" aria-label={`Ver foto ${index + 1}: ${image.url ? image.alt || "Foto del producto" : "Sin URL"}${image.isPrimary ? " · Foto principal" : ""}`} disabled={!image.url} onClick={() => setPreview(image.id)}>
                 {image.url ? <PreviewPhoto image={{ url: image.url, thumbnail: image.thumbnail, alt: image.alt ?? "Foto del producto" }} sizes="(max-width: 640px) 100vw, 33vw" /> : <span className="text-small text-muted-foreground">Sin URL</span>}
                 {image.isPrimary ? <Badge variant="primary" className="absolute left-2 top-2">Foto principal</Badge> : null}
               </button>

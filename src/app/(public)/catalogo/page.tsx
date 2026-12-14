@@ -3,6 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { buttonStyles } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ActiveFilters } from "@/features/catalog/components/active-filters";
 import { CatalogFilters } from "@/features/catalog/components/catalog-filters";
@@ -59,14 +62,14 @@ function PreservedInputs({ values }: { values: Record<string, string> }) {
 
 function CatalogLoadingSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10" aria-label="Cargando catálogo">
+    <div className="public-container py-10" aria-label="Cargando catálogo">
       <Skeleton className="h-10 w-64" />
       <Skeleton className="mt-4 h-12 max-w-3xl" />
       <div className="mt-10 grid gap-8 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-        <Skeleton className="hidden h-[34rem] rounded-2xl lg:block" />
+        <Skeleton className="hidden h-[34rem] rounded-surface lg:block" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-[27rem] rounded-2xl" />
+            <Skeleton key={index} className="h-[27rem] rounded-surface" />
           ))}
         </div>
       </div>
@@ -100,35 +103,34 @@ function CatalogResults({ query, catalog, brands, componentTypes }: Awaited<Retu
 
   return (
     <div className="bg-background">
-      <section className="border-b border-border bg-card px-5 py-10 sm:px-8 lg:px-10">
-        <div className="mx-auto w-full max-w-7xl">
-          <p className="text-label uppercase tracking-[0.16em] text-primary">Inventario público</p>
-          <h1 className="mt-2 text-h1 text-navy">Catálogo técnico</h1>
+      <section className="border-b border-border bg-hero py-9 sm:py-12">
+        <div className="public-container">
+          <h1 className="text-h1">Catálogo técnico</h1>
           <p className="mt-3 max-w-2xl text-body text-muted-foreground">
             Identifica piezas por sus datos técnicos. Las existencias publicadas son orientativas y se confirman al cotizar.
           </p>
-          <form action="/catalogo" method="get" role="search" className="mt-6 flex max-w-3xl flex-col gap-3 sm:flex-row">
+          <form action="/catalogo" method="get" role="search" className="mt-6 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
             <PreservedInputs values={searchContext} />
             <label htmlFor="catalog-search" className="sr-only">
               Buscar productos
             </label>
-            <input
+            <Input
               id="catalog-search"
               type="search"
               name="q"
               defaultValue={query.q ?? ""}
               maxLength={120}
               placeholder="SKU, número de parte, marca, tipo o modelo"
-              className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="h-12 px-4 shadow-surface"
             />
-            <button type="submit" className={buttonStyles()}>
-              Buscar
+            <button type="submit" className={buttonStyles({ size: "lg" })}>
+              <Icon name="search" /> Buscar
             </button>
           </form>
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      <div className="public-container py-8 lg:py-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-small text-muted-foreground" aria-live="polite">
             <strong className="text-foreground">{catalog.total}</strong>{" "}
@@ -148,19 +150,19 @@ function CatalogResults({ query, catalog, brands, componentTypes }: Awaited<Retu
               <label htmlFor="catalog-sort" className="sr-only">
                 Ordenar catálogo
               </label>
-              <select
+              <Select
                 id="catalog-sort"
                 name="sort"
                 defaultValue={query.sort}
-                className="h-11 min-w-0 max-w-full rounded-xl border border-input bg-card px-3 text-small outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="text-small"
               >
                 <option value="recientes">Más recientes</option>
                 <option value="nombre-asc">Nombre A–Z</option>
                 <option value="nombre-desc">Nombre Z–A</option>
                 <option value="precio-asc">Precio menor a mayor</option>
                 <option value="precio-desc">Precio mayor a menor</option>
-              </select>
-              <button type="submit" className={buttonStyles({ variant: "outline", size: "sm" })}>
+              </Select>
+              <button type="submit" className={buttonStyles({ variant: "outline" })}>
                 Ordenar
               </button>
             </form>
@@ -173,7 +175,7 @@ function CatalogResults({ query, catalog, brands, componentTypes }: Awaited<Retu
 
         <div className="mt-7 grid gap-8 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
           <aside className="hidden lg:block" aria-label="Filtros del catálogo">
-            <div className="sticky top-24 rounded-2xl border border-border bg-card p-5">
+            <div className="rounded-surface border border-border bg-card p-4 shadow-surface xl:p-5">
               <h2 className="text-h3 text-navy">Filtros</h2>
               <div className="mt-5">
                 <CatalogFilters
@@ -188,13 +190,13 @@ function CatalogResults({ query, catalog, brands, componentTypes }: Awaited<Retu
 
           <div className="min-w-0">
             {catalog.products.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {catalog.products.map((product) => (
                   <ProductCard key={product.slug} product={product} />
                 ))}
               </div>
             ) : (
-              <section className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
+              <section className="rounded-surface border border-dashed border-border bg-card px-6 py-16 text-center">
                 <h2 className="text-h2 text-navy">No encontramos coincidencias.</h2>
                 <p className="mx-auto mt-3 max-w-lg text-body text-muted-foreground">
                   Revisa el SKU o elimina algunos filtros. Solo se muestran productos públicos y activos.

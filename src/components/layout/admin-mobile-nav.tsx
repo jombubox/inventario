@@ -1,20 +1,20 @@
-import { AdminNavLink } from "@/components/layout/admin-nav-link";
-import { adminNavigation } from "@/components/layout/admin-navigation";
-import { AdminQuickAddButton } from "@/features/inventory/components/quick-add-inventory";
+import { AdminNavigation } from "@/components/layout/admin-sidebar";
+import { Drawer } from "@/components/ui/drawer";
+import { Icon } from "@/components/ui/icon";
 
 export function AdminMobileNav() {
   return (
-    <nav aria-label="Navegación móvil de gestión" className="admin-mobile-nav border-b border-border bg-card md:hidden">
-      <div className="px-4 pt-3"><AdminQuickAddButton compact /></div>
-      <div className="overflow-x-auto">
-        <ul className="flex min-w-max gap-1 px-4 py-2">
-          {adminNavigation.map((item) => (
-            <li key={item.label}>
-              <AdminNavLink href={item.href} label={item.label} icon={item.icon} mobile />
-            </li>
-          ))}
-        </ul>
-      </div>
-    </nav>
+    <div className="lg:hidden">
+      <Drawer
+        title="Navegación de gestión"
+        triggerLabel="Menú de gestión"
+        triggerVariant="ghost"
+        triggerClassName="border border-current/20 text-header-foreground hover:bg-current/10 focus-visible:ring-header-foreground focus-visible:ring-offset-header"
+        trigger={<Icon name="menu" />}
+        closeOnLink
+      >
+        <AdminNavigation mobile />
+      </Drawer>
+    </div>
   );
 }

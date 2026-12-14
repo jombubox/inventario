@@ -18,7 +18,7 @@ type WhatsAppLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | 
   size?: ButtonSize;
 };
 
-export function WhatsAppLink({ href = buildWhatsAppUrl(genericContactMessage), children, className, variant, size, ...props }: WhatsAppLinkProps) {
+export function WhatsAppLink({ href = buildWhatsAppUrl(genericContactMessage), children, className, variant = "contact", size, ...props }: WhatsAppLinkProps) {
   return (
     <a {...props} href={href} target="_blank" rel="noopener noreferrer" className={buttonStyles({ variant, size, className })}>
       <ChatIcon />
